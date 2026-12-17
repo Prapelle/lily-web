@@ -284,7 +284,7 @@ const srcPill = (src) => (src === "google" ? h("span", { class: "pill p-g" }, "G
 
 // ---------- แดชบอร์ด ----------
 async function pageDash() {
-  const [d, gl] = await Promise.all([api("/api/today?" + kindsQ()), api("/api/goals").catch(() => null)]);
+  const [d, gl, pg] = await Promise.all([api("/api/today?" + kindsQ()), api("/api/goals").catch(() => null), api("/api/progress").catch(() => null)]);
   const box = $("page");
   const energyCard = card("LILY แนะนำเช้านี้", thd(d.today),
     d.advice ? h("p", { class: "advice" }, "💡 " + d.advice) : h("p", { class: "muted" }, "เช้านี้พลังงานเป็นยังไงบ้าง? เลือกแล้วลิลลี่จะแนะนำวันนี้ให้"),
@@ -328,7 +328,7 @@ async function pageDash() {
     ...db.items.map((i) => h("div", { class: "row" }, h("a", { class: "grow", href: i.href, target: "_blank", rel: "noopener" }, i.title), h("span", { class: "muted" }, i.sub || ""))),
     d.sources.dashboardError ? h("p", { class: "err" }, "อ่าน Dashboard ไม่ได้: " + d.sources.dashboardError) : null);
   box.replaceChildren(head("สวัสดีจ้า", `${DOW[dowOf(d.today)]} ${thd(d.today)} ${Number(d.today.slice(0, 4)) + 543}`),
-    h("div", { class: "grid" }, energyCard, moodCard, card("งานวันนี้", `${d.tasks.length} งาน`, taskList), card("นัดและงานจากแหล่งอื่น", "Google · Dashboard", agenda), card("นิสัยวันนี้", "", habits), gl ? goalsMini(gl) : null, dash));
+    h("div", { class: "grid" }, energyCard, moodCard, card("งานวันนี้", `${d.tasks.length} งาน`, taskList), card("นัดและงานจากแหล่งอื่น", "Google · Dashboard", agenda), card("นิสัยวันนี้", "", habits), gl ? goalsMini(gl) : null, pg ? areasMini(pg) : null, dash));
 }
 
 // ---------- แผน (ปฏิทินรวม) ----------
@@ -520,6 +520,13 @@ function goalsMini(gl) {
       h("div", { style: "flex:0 0 90px" }, h("div", { class: "muted", style: "text-align:right;font-weight:600" }, g.pct + "%"), bar(g.pct, (AREA[g.area] || [])[3])))),
     live.length ? null : h("p", { class: "muted" }, "ยังไม่มีเป้าหมาย — ", h("a", { href: "#goals" }, "ตั้งเป้าหมาย")));
 }
+// 6 ด้านชีวิตของเดือนนี้ (แดชบอร์ด) — ตัวเลขชุดเดียวกับหน้า Progress
+function areasMini(p) {
+  return card("6 ด้านชีวิต", p.label, h("div", { style: "display:grid;grid-template-columns:1fr 1fr;gap:10px 14px" }, ...p.areas.map((a) => {
+    const c = AREA[a.key];
+    return h("div", {}, h("div", { style: "display:flex;justify-content:space-between;font-size:13px" }, h("span", { style: `color:${c[1]};font-weight:600` }, a.label), h("b", {}, a.pct === null ? "–" : a.pct + "%")), bar(a.pct || 0, c[3]));
+  })), h("p", { class: "muted", style: "margin:10px 0 0" }, h("a", { href: "#progress" }, "ดูรายละเอียดที่ Progress")));
+}
 let goalData = null;
 async function pageGoals() {
   goalData = await api("/api/goals");
@@ -697,12 +704,19 @@ function noteForm(n) {
 // ---------- ตั้งค่า ----------
 async function pageSettings() {
   const kinds = new Set(st.kinds);
+  const cfg = await api("/api/settings").catch(() => ({ morning_time: "08:00" }));
+  const times = []; for (let hh = 5; hh <= 11; hh++) for (const mm of ["00", "15", "30", "45"]) times.push(`${String(hh).padStart(2, "0")}:${mm}`);
+  const timeSel = h("select", { class: "i", id: "set-mt", style: "max-width:130px", onchange: async (ev) => {
+    const v = ev.currentTarget.value;
+    try { await api("/api/settings", "POST", { morning_time: v }); toast(`ตั้งสรุปเช้าเป็น ${v} น. แล้ว`); } catch (e) { fail(e, "บันทึกไม่สำเร็จ"); }
+  } }, ...times.map((t) => h("option", { value: t, selected: t === cfg.morning_time }, t + " น.")));
   const rows = Object.keys(KIND_LABEL).map((k) => h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, KIND_LABEL[k]), h("div", { class: "muted" }, KIND_SUB[k])),
     h("button", { class: "toggle", "aria-pressed": String(kinds.has(k)), "aria-label": KIND_LABEL[k], onclick: () => { kinds.has(k) ? kinds.delete(k) : kinds.add(k); st.kinds = [...kinds]; try { localStorage.setItem("lily_kinds", JSON.stringify(st.kinds)); } catch {} route(); } }, h("span"))));
   $("page").replaceChildren(head("ตั้งค่า", "แหล่งข้อมูล · บัญชี · สำรองข้อมูล"),
     h("div", { class: "grid" },
       card("ดึงอะไรจาก Buriram Dashboard", "แสดงในหน้าแผน งาน และแดชบอร์ด · อ่านอย่างเดียว", ...rows, h("p", { class: "muted", style: "font-size:12.5px" }, "ตั้งค่านี้จำไว้ในเครื่องนี้")),
-      card("LINE", "", h("p", { style: "margin:0" }, "OA ส่วนตัว “LILY”: สรุปเช้า 08:00 ทุกวัน (พลังงาน + อารมณ์เมื่อวาน) · เตือนงาน · นัดทีม"),
+      card("LINE", "", h("div", { class: "row" }, h("label", { class: "grow", for: "set-mt" }, h("b", {}, "เวลาสรุปเช้าและถามพลังงาน"), h("div", { class: "muted" }, "ส่งทุกวันใน OA “LILY” · พลังงาน + อารมณ์เมื่อวาน · งาน นัด และงานทีมที่ต้องคุย")), timeSel),
+        h("p", { style: "margin:8px 0 0" }, "OA ส่วนตัว “LILY” ยังเตือนงานตามเวลาและรับคำสั่งนัดทีมเหมือนเดิม"),
         h("p", { class: "muted" }, "OA ทีม “Facty” และผู้รับสรุปทีม ตั้งค่าที่ Dashboard → ตั้งค่า → ผู้รับสรุปทีม (LINE)"), h("a", { href: DASH_URL + "/settings/line-recipients", target: "_blank", rel: "noopener" }, "เปิดหน้าผู้รับสรุปทีม")),
       card("ข้อมูลและบัญชี", "",
         h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "ดาวน์โหลดไฟล์สำรอง (JSON)"), h("div", { class: "muted" }, "งาน โน้ต และข้อมูลอื่นในลิลลี่")), h("button", { class: "btn primary sm", onclick: exportJson }, "ดาวน์โหลด")),
