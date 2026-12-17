@@ -119,6 +119,22 @@
   .toggle { width:50px; height:28px; border-radius:99px; border:0; padding:3px; display:flex; background:var(--line2); flex:none; }
   .toggle span { width:22px; height:22px; border-radius:99px; background:#fff; display:block; }
   .toggle[aria-pressed="true"] { background:var(--accent); justify-content:flex-end; }
+  .kgrid { display:grid; gap:14px; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); align-items:start; }
+  .kboard, .kcard { text-align:left; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:0; overflow:hidden; display:flex; flex-direction:column; color:var(--ink); box-shadow:0 1px 3px rgba(15,30,74,.05); width:100%; }
+  .kboard:hover, .kcard:hover { border-color:var(--line2); box-shadow:0 4px 14px rgba(15,30,74,.08); }
+  .kcover { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:2px; aspect-ratio:4/3; background:var(--line); }
+  .kcover.n1 { grid-template-columns:1fr; grid-template-rows:1fr; } .kcover.n2 { grid-template-rows:1fr; } .kcover.n3 > :first-child { grid-row:span 2; }
+  .kcover img, .kcover .kph { width:100%; height:100%; object-fit:cover; display:block; aspect-ratio:auto; font-size:20px; }
+  .kname { padding:10px 14px; display:flex; justify-content:space-between; gap:8px; font-weight:600; }
+  .kadd .kph { color:var(--accent); font-size:40px; }
+  .kmedia img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; background:var(--line); }
+  .kph { aspect-ratio:4/3; display:grid; place-items:center; font-size:34px; background:var(--soft); width:100%; }
+  .kbody { padding:10px 12px 12px; display:flex; flex-direction:column; gap:6px; min-width:0; }
+  .kt { font-weight:600; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .kx { font-size:13.5px; color:var(--ink2); white-space:pre-wrap; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+  .knote { background:var(--soft); } .knote .kx { -webkit-line-clamp:8; font-size:14px; color:var(--ink); }
+  .ktags { display:flex; flex-wrap:wrap; gap:4px; }
+  .ks { font-size:12px; overflow-wrap:anywhere; }
   @media (max-width: 860px) {
     nav.side { position:fixed; bottom:0; left:0; right:0; top:auto; height:auto; flex-direction:row; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); border-right:0; border-top:1px solid var(--line); z-index:30; overflow-x:auto; gap:0; }
     nav.side .brand, nav.side .grp { display:none; }
@@ -126,6 +142,7 @@
     main { padding:16px 14px 110px; }
     h1 { font-size:22px; }
     .fab { bottom:92px; }
+    .kgrid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
   }
 </style>
 </head>
@@ -179,14 +196,14 @@ const ICON = {
   more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
   habits: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
   mood: '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01"/>',
-  notes: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
+  keep: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
   settings: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
 };
 const svg = (k) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("width", "20"); s.setAttribute("height", "20"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "1.8"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round"); s.setAttribute("aria-hidden", "true"); s.innerHTML = ICON[k]; return s; };
 const PAGES = [
   { id: "dash", label: "แดชบอร์ด", grp: "วันนี้" }, { id: "plan", label: "แผน" }, { id: "tasks", label: "งาน" },
   { id: "goals", label: "เป้าหมาย", grp: "ตัวเอง" }, { id: "habits", label: "นิสัย" }, { id: "mood", label: "อารมณ์" }, { id: "progress", label: "Progress" },
-  { id: "notes", label: "โน้ต", grp: "เก็บ" }, { id: "settings", label: "ตั้งค่า" },
+  { id: "keep", label: "คลัง", grp: "เก็บ" }, { id: "settings", label: "ตั้งค่า" },
 ];
 // 6 ด้านของชีวิต: [ชื่อ, สีตัวอักษร, พื้น, สีแถบ]
 const AREA = { career: ["การงาน", "#1D4ED8", "#E6EEFF", "#3B82F6"], finance: ["การเงิน", "#047857", "#DDF6EE", "#10B981"], health: ["สุขภาพ", "#BE123C", "#FFE4E8", "#F43F5E"],
@@ -271,12 +288,15 @@ function go(p) { if (location.hash !== "#" + p) location.hash = p; else route();
 let lastRoute = 0;
 function route() {
   navSeq++; lastRoute = Date.now();
-  const p = location.hash.replace(/^#/, "");
+  st.prevPage = page;
+  let [p, hq] = location.hash.replace(/^#/, "").split("?");
+  if (p === "notes") p = "keep"; // หน้าโน้ตเดิมย้ายเข้าคลังแล้ว
+  if (p === "keep" && hq) { const q = new URLSearchParams(hq).get("q"); if (q !== null) st.keepQ = q.slice(0, 100); } // ลิงก์ “เปิดในเว็บ” จากผลค้นใน LINE
   page = PAGES.some((x) => x.id === p) ? p : "dash";
   renderNav();
-  $("fab").hidden = !["tasks", "notes", "habits", "goals"].includes(page);
+  $("fab").hidden = !["tasks", "keep", "habits", "goals"].includes(page);
   const box = $("page"); box.replaceChildren(h("p", { class: "center" }, "กำลังโหลด…"));
-  ({ dash: pageDash, plan: pagePlan, tasks: pageTasks, habits: pageHabits, goals: pageGoals, progress: pageProgress, mood: pageMood, notes: pageNotes, settings: pageSettings })[page]().catch((e) => { if (e && e.stale) return; box.replaceChildren(h("p", { class: "center" }, "โหลดไม่สำเร็จ")); fail(e, "โหลดไม่สำเร็จ"); });
+  ({ dash: pageDash, plan: pagePlan, tasks: pageTasks, habits: pageHabits, goals: pageGoals, progress: pageProgress, mood: pageMood, keep: pageKeep, settings: pageSettings })[page]().catch((e) => { if (e && e.stale) return; box.replaceChildren(h("p", { class: "center" }, "โหลดไม่สำเร็จ")); fail(e, "โหลดไม่สำเร็จ"); });
 }
 const head = (title, sub, ...right) => h("div", { class: "head" }, h("div", {}, h("h1", {}, title), sub ? h("p", { class: "sub" }, sub) : null), right.length ? h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, ...right) : null);
 const card = (title, sub, ...kids) => h("section", { class: "card" }, h("h2", {}, h("span", {}, title), sub ? h("small", {}, sub) : null), ...kids);
@@ -674,31 +694,174 @@ function dayForm(day, cur, tags) {
   $("dlg").showModal();
 }
 
-// ---------- โน้ต ----------
-async function pageNotes() {
-  const q = st.noteQ || "";
-  let notes = [];
-  try { notes = (await api("/api/notes" + (q ? "?q=" + encodeURIComponent(q) : ""))).notes || []; } catch (e) { if (e.message !== "no_tables") throw e; }
-  const search = h("input", { class: "i", type: "search", placeholder: "ค้นโน้ต", maxlength: "100", value: q, "aria-label": "ค้นโน้ต", oninput: (e) => { clearTimeout(pageNotes.tm); pageNotes.tm = setTimeout(() => { st.noteQ = e.target.value.trim(); route(); }, 350); } });
-  const list = h("div", {}, ...notes.map((n) => h("div", { class: "row" }, h("div", { class: "grow" }, h("div", { style: "white-space:pre-wrap" }, n.body), h("div", { class: "muted" }, `${thd(ymd(new Date(n.created_at)))} ${hhmm(new Date(n.created_at))}${n.tag ? " · #" + n.tag : ""}`)), h("button", { class: "btn sm", onclick: () => noteForm(n) }, "แก้ไข"))));
-  if (!notes.length) list.append(h("p", { class: "center" }, q ? "ไม่พบโน้ตที่ตรงกับคำค้น" : "ยังไม่มีโน้ต กด + หรือพิมพ์ “จด …” ใน LINE"));
-  $("page").replaceChildren(head("โน้ต (ฝากจด)", "ค้นหา · หมวด · ทำเป็นงานได้ใน LINE"), h("section", { class: "card" }, search, list));
-  $("fab").onclick = () => noteForm(null);
-  if (q) { search.focus(); search.setSelectionRange(q.length, q.length); }
+// ---------- คลัง (LILY Keep) ----------
+// รูปในคลังมาเป็นลิงก์ชั่วคราว 10 นาที (โหลดไม่ขึ้น = ขอลิงก์ใหม่) · รูปปกลิงก์โหลดจากเว็บต้นทางตรง
+// บอร์ดส่วนตัวซ่อนไว้ ต้องกด “แสดงส่วนตัว” ทุกครั้งที่เปิดหน้า · ข้อความจากเว็บภายนอกใส่ด้วย textContent เท่านั้น
+const KTYPE = { all: "ทั้งหมด", image: "รูป", link: "ลิงก์", video_link: "วิดีโอ", note: "โน้ต" };
+const KICON = { image: "🖼", link: "🔗", video_link: "🎬", note: "📝" };
+const qs = (o) => Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== "" && v !== false).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
+const safeHref = (u) => (/^https?:\/\//i.test(String(u || "")) ? u : null);
+const kdate = (s) => thd(ymd(new Date(s)));
+
+async function pageKeep() {
+  if (st.prevPage !== "keep") { st.keepPriv = false; st.keepBoard = null; st.keepTrash = false; } // เข้าหน้าใหม่ = ซ่อนส่วนตัวเสมอ
+  const priv = !!st.keepPriv, q = st.keepQ || "", type = st.keepType || "all", trash = !!st.keepTrash;
+  if (st.keepBoard && st.keepBoard.is_private && !priv) st.keepBoard = null;
+  const board = st.keepBoard;
+  let meta, list;
+  try {
+    [meta, list] = await Promise.all([
+      api("/api/keep/boards?" + qs({ private: priv ? 1 : "" })),
+      api("/api/keep?" + qs({ q, type: type === "all" ? "" : type, board: board ? board.id : "", trash: trash ? 1 : "", private: priv ? 1 : "" })),
+    ]);
+  } catch (e) {
+    if (e.message === "no_tables") { $("page").replaceChildren(head("คลัง", "Save it. Keep it. Find it."), h("p", { class: "center" }, "ยังไม่ได้สร้างตารางคลังใน D1 (รัน migrations/keep.sql ตาม README)")); return; }
+    throw e;
+  }
+  st.keepBoards = meta.boards;
+  if (board && !meta.boards.some((b) => b.id === board.id)) st.keepBoard = null;
+  const items = list.items;
+
+  const search = h("input", { class: "i", type: "search", placeholder: "ค้นในคลัง เช่น ภูเขา ญี่ปุ่น", maxlength: "100", value: q, "aria-label": "ค้นในคลัง",
+    oninput: (e) => { clearTimeout(pageKeep.tm); pageKeep.tm = setTimeout(() => { st.keepQ = e.target.value.trim(); rerenderKeep(); }, 350); } });
+  const types = h("div", { class: "tabs", role: "tablist", style: "margin:12px 0" }, ...Object.keys(KTYPE).map((k) => h("button", { type: "button", role: "tab", "aria-selected": String(type === k),
+    onclick: () => { st.keepType = k; rerenderKeep(); } }, `${KTYPE[k]} ${meta.types[k] ?? 0}`)));
+  const privBtn = h("button", { class: "btn sm", type: "button", "aria-pressed": String(priv), onclick: () => { st.keepPriv = !priv; if (!st.keepPriv && st.keepBoard?.is_private) st.keepBoard = null; rerenderKeep(); } }, priv ? "🔒 ซ่อนส่วนตัว" : "🔒 แสดงส่วนตัว");
+  const trashBtn = h("button", { class: "btn sm", type: "button", "aria-pressed": String(trash), onclick: () => { st.keepTrash = !trash; st.keepBoard = null; rerenderKeep(); } }, trash ? "← กลับคลัง" : `🗑 ถังขยะ${meta.trash ? " " + meta.trash : ""}`);
+
+  const body = [];
+  if (trash) body.push(h("p", { class: "muted" }, "ของในถังขยะจะถูกลบถาวรเมื่อครบ 30 วัน (รวมไฟล์รูป) · ข้อความต้นฉบับในแชท LINE ต้องลบเอง"));
+  else if (board) body.push(h("div", { style: "display:flex;align-items:center;gap:10px;margin-bottom:12px" }, h("button", { class: "btn sm", type: "button", onclick: () => { st.keepBoard = null; rerenderKeep(); } }, "← บอร์ดทั้งหมด"), h("h2", { style: "margin:0;font-size:18px" }, (board.is_private ? "🔒 " : "") + board.name)));
+  else if (!q) {
+    body.push(h("div", { class: "kgrid", style: "margin-bottom:22px" }, ...meta.boards.map(boardCard),
+      h("button", { class: "kboard kadd", type: "button", onclick: addBoard }, h("div", { class: "kph" }, "+"), h("div", { class: "kname" }, h("span", {}, "บอร์ดใหม่")))));
+    body.push(h("h2", { style: "font-size:16px;margin:0 0 10px" }, "ล่าสุด"));
+  }
+  const grid = h("div", { class: "kgrid" }, ...items.map((x) => keepCard(x, trash)));
+  body.push(grid);
+  if (!items.length) body.push(h("p", { class: "center" }, trash ? "ถังขยะว่าง" : q ? "ไม่พบรายการที่ตรงกับคำค้น" : "ยังไม่มีอะไรในคลัง ส่งรูป ลิงก์ หรือ “จด …” มาที่ OA LILY หรือกด + ได้เลย"));
+  let cursor = list.next_cursor;
+  if (cursor) {
+    const more = h("button", { class: "btn", type: "button", style: "display:block;margin:16px auto 0", onclick: async () => {
+      more.disabled = true;
+      try {
+        const r = await api("/api/keep?" + qs({ q, type: type === "all" ? "" : type, board: board ? board.id : "", trash: trash ? 1 : "", private: priv ? 1 : "", cursor }));
+        grid.append(...r.items.map((x) => keepCard(x, trash))); cursor = r.next_cursor;
+        if (cursor) more.disabled = false; else more.remove();
+      } catch (e) { more.disabled = false; fail(e, "โหลดไม่สำเร็จ"); }
+    } }, "โหลดเพิ่ม");
+    body.push(more);
+  }
+  $("page").replaceChildren(head("คลัง", "Save it. Keep it. Find it.", privBtn, trashBtn), h("section", { class: "card" }, search, types, ...body));
+  $("fab").onclick = () => keepAdd();
+  $("fab").hidden = trash;
+  if (q && document.activeElement !== search) { search.focus(); search.setSelectionRange(q.length, q.length); }
 }
-function noteForm(n) {
+// วาดหน้าคลังใหม่โดยไม่นับว่าเปิดหน้าใหม่ (ไม่ซ่อนส่วนตัว)
+function rerenderKeep() { st.prevPage = "keep"; navSeq++; pageKeep().catch((e) => fail(e, "โหลดไม่สำเร็จ")); }
+
+function kimg(src, x, alt) {
+  // รูปในคลัง: ลิงก์หมดอายุ → ขอใหม่ครั้งเดียว · รูปปกจากเว็บอื่นโหลดไม่ได้ → ซ่อน
+  return h("img", { src, alt: alt || "", loading: "lazy", referrerpolicy: "no-referrer", onerror: async (e) => {
+    const el = e.currentTarget;
+    if (x && x.img && src === x.img && !el.dataset.retry) {
+      el.dataset.retry = "1";
+      try { const r = await api(`/api/keep/file/${x.id}?` + qs({ private: x.is_private ? 1 : "" })); x.img = r.url; el.src = r.url; return; } catch {}
+    }
+    el.replaceWith(h("div", { class: "kph" }, x ? KICON[x.type] : "🗂"));
+  } });
+}
+function boardCard(b) {
+  const cov = b.covers.slice(0, 4);
+  const cover = cov.length ? h("div", { class: "kcover n" + cov.length }, ...cov.map((u) => kimg(u, null))) : h("div", { class: "kph" }, b.is_private ? "🔒" : "🗂");
+  return h("button", { class: "kboard", type: "button", onclick: () => { st.keepBoard = b; rerenderKeep(); } }, cover,
+    h("div", { class: "kname" }, h("span", {}, (b.is_private ? "🔒 " : "") + b.name), h("span", { class: "muted" }, String(b.count))));
+}
+function keepCard(x, trash) {
+  const media = x.type === "note" ? null : x.img || x.thumb ? h("div", { class: "kmedia" }, kimg(x.img || x.thumb, x, x.title)) : h("div", { class: "kph" }, KICON[x.type]);
+  const text = x.type === "note" ? x.body : x.summary;
+  return h("button", { class: "kcard" + (x.type === "note" ? " knote" : ""), type: "button", onclick: () => keepDetail(x, trash) }, media,
+    h("div", { class: "kbody" },
+      x.type !== "note" || (x.title && !(x.body || "").startsWith(x.title.replace(/…$/, ""))) ? h("div", { class: "kt" }, x.title || x.domain || "(ไม่มีชื่อ)") : null,
+      text ? h("div", { class: "kx" }, text) : null,
+      x.tags.length ? h("div", { class: "ktags" }, ...x.tags.map((t) => h("span", { class: "pill p-g" }, "#" + t))) : null,
+      h("div", { class: "muted ks" }, [KICON[x.type], x.domain, (x.is_private ? "🔒 " : "") + x.board, kdate(x.created_at)].filter(Boolean).join(" · "))));
+}
+function keepDetail(x, trash) {
   const f = $("dlgForm"), err = h("div", { class: "err", role: "alert" });
-  const body = h("textarea", { class: "i", rows: "6", maxlength: "2000", id: "nf-b", required: true }); body.value = n ? n.body : "";
-  const tag = h("input", { class: "i", maxlength: "30", id: "nf-t", value: n && n.tag ? n.tag : "" });
-  f.replaceChildren(h("strong", {}, n ? `แก้โน้ต #${n.id}` : "โน้ตใหม่"), h("label", { class: "f", for: "nf-b" }, "ข้อความ"), body, h("label", { class: "f", for: "nf-t" }, "หมวด (ไม่บังคับ ไม่เว้นวรรค)"), tag, err,
-    h("div", { class: "actions" }, n ? h("button", { class: "btn", type: "button", onclick: async () => { if (!confirm("ลบโน้ตนี้?")) return; try { await api(`/api/notes/${n.id}/delete`, "POST", {}); $("dlg").close(); route(); } catch (e) { fail(e); } } }, "ลบ") : null,
-      h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ยกเลิก"), h("button", { class: "btn primary", type: "submit" }, "บันทึก")));
+  const close = () => $("dlg").close();
+  const act = async (path, msg) => { try { await api(path, "POST", { id: x.id }); close(); toast(msg); rerenderKeep(); } catch (e) { err.textContent = ERR_TH[e.message] || "ทำรายการไม่สำเร็จ"; } };
+  const media = x.img || x.thumb ? kimg(x.img || x.thumb, x, x.title) : null;
+  if (media) media.style.cssText = "width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:var(--line);margin:10px 0";
+  const href = safeHref(x.url);
+  const link = href ? h("p", { style: "margin:6px 0" }, h("a", { href, target: "_blank", rel: "noopener noreferrer" }, "เปิดลิงก์ ↗"), h("span", { class: "muted" }, " " + (x.domain || ""))) : null;
+  if (trash) {
+    f.replaceChildren(h("strong", {}, `${KICON[x.type]} ${x.title || "รายการ"} #${x.id}`), media, x.summary ? h("p", {}, x.summary) : null, x.type === "note" ? h("p", { style: "white-space:pre-wrap" }, x.body) : null, link,
+      h("p", { class: "muted" }, "อยู่ในถังขยะตั้งแต่ " + kdate(x.deleted_at)), err,
+      h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => { if (confirm("ลบถาวร? กู้คืนไม่ได้แล้ว")) act("/api/keep/purge", "ลบถาวรแล้ว"); } }, "ลบถาวร"),
+        h("button", { class: "btn", type: "button", onclick: close }, "ปิด"), h("button", { class: "btn primary", type: "button", onclick: () => act("/api/keep/restore", "กู้คืนแล้ว") }, "กู้คืน")));
+    f.onsubmit = (e) => e.preventDefault();
+    $("dlg").showModal(); return;
+  }
+  const boards = st.keepBoards || [];
+  const sel = h("select", { class: "i", id: "kd-b" }, ...boards.map((b) => h("option", { value: String(b.id), selected: b.id === x.board_id }, (b.is_private ? "🔒 " : "") + b.name)));
+  const title = h("input", { class: "i", id: "kd-t", maxlength: "160", value: x.title || "" });
+  const body = x.type === "note" ? h("textarea", { class: "i", id: "kd-x", rows: "7", maxlength: "2000" }) : null;
+  if (body) body.value = x.body || "";
+  const tags = h("input", { class: "i", id: "kd-g", maxlength: "150", value: x.tags.join(" "), placeholder: "คั่นด้วยเว้นวรรค" });
+  f.replaceChildren(h("strong", {}, `${KICON[x.type]} ${KTYPE[x.type]} #${x.id} · ${kdate(x.created_at)}`), media, link,
+    x.summary && x.type !== "note" ? h("p", { class: "advice", style: "margin:8px 0" }, x.summary) : null,
+    h("label", { class: "f", for: "kd-t" }, "ชื่อ"), title,
+    body ? h("label", { class: "f", for: "kd-x" }, "ข้อความ") : null, body,
+    h("label", { class: "f", for: "kd-g" }, "แท็ก"), tags,
+    h("label", { class: "f", for: "kd-b" }, "บอร์ด"), sel, err,
+    h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => act("/api/keep/delete", "ย้ายลงถังขยะแล้ว") }, "ลบ"),
+      h("button", { class: "btn", type: "button", onclick: close }, "ยกเลิก"), h("button", { class: "btn primary", type: "submit" }, "บันทึก")));
   f.onsubmit = async (e) => {
-    e.preventDefault(); const b = { body: body.value.trim(), tag: tag.value.trim().replace(/^#/, "") || null };
-    if (!b.body) { err.textContent = ERR_TH.bad_note_empty; return; }
-    try { await api(n ? `/api/notes/${n.id}/update` : "/api/notes", "POST", b); $("dlg").close(); route(); } catch (er) { err.textContent = ERR_TH[er.message] || "บันทึกไม่สำเร็จ"; }
+    e.preventDefault(); err.textContent = "";
+    const upd = { id: x.id, title: title.value.trim(), tags: tags.value.split(/[\s,]+/).map((t) => t.replace(/^#/, "")).filter(Boolean) };
+    if (body) { upd.body = body.value.trim(); if (!upd.body) { err.textContent = ERR_TH.bad_note_empty; return; } }
+    try {
+      await api("/api/keep/update", "POST", upd);
+      if (Number(sel.value) !== x.board_id) await api("/api/keep/move", "POST", { id: x.id, board_id: Number(sel.value) });
+      close(); toast("บันทึกแล้ว"); rerenderKeep();
+    } catch (er) { err.textContent = ERR_TH[er.message] || "บันทึกไม่สำเร็จ"; }
   };
-  $("dlg").showModal(); body.focus();
+  $("dlg").showModal();
+}
+function keepAdd() {
+  const f = $("dlgForm"), err = h("div", { class: "err", role: "alert" });
+  let kind = "note";
+  const boards = (st.keepBoards || []).filter((b) => st.keepPriv || !b.is_private);
+  const def = st.keepBoard ? st.keepBoard.id : (boards.find((b) => b.name === "รวม") || boards[0] || {}).id;
+  const sel = h("select", { class: "i", id: "ka-b" }, ...boards.map((b) => h("option", { value: String(b.id), selected: b.id === def }, (b.is_private ? "🔒 " : "") + b.name)));
+  const text = h("textarea", { class: "i", id: "ka-x", rows: "6", maxlength: "2000" });
+  const url = h("input", { class: "i", id: "ka-u", type: "url", maxlength: "2000", placeholder: "https://…" });
+  const tags = h("input", { class: "i", id: "ka-g", maxlength: "150", placeholder: "แท็ก คั่นด้วยเว้นวรรค (ไม่บังคับ)" });
+  const lx = h("label", { class: "f", for: "ka-x" }, "ข้อความ"), lu = h("label", { class: "f", for: "ka-u" }, "ลิงก์");
+  const seg = h("div", { class: "seg", style: "margin:10px 0" }, ...[["note", "📝 โน้ต"], ["link", "🔗 ลิงก์"]].map(([k, l]) => h("button", { type: "button", "aria-pressed": String(k === kind), onclick: (e) => {
+    kind = k; seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget)));
+    lx.hidden = text.hidden = k !== "note"; lu.hidden = url.hidden = k !== "link"; (k === "note" ? text : url).focus();
+  } }, l)));
+  lu.hidden = url.hidden = true;
+  f.replaceChildren(h("strong", {}, "เพิ่มเข้าคลัง"), seg, lx, text, lu, url, h("label", { class: "f", for: "ka-g" }, "แท็ก"), tags, h("label", { class: "f", for: "ka-b" }, "บอร์ด"), sel,
+    h("p", { class: "muted", style: "font-size:12.5px" }, "รูป: ส่งเข้า OA LILY ในแชท (เว็บยังอัปโหลดรูปไม่ได้)"), err,
+    h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ยกเลิก"), h("button", { class: "btn primary", type: "submit" }, "เก็บ")));
+  f.onsubmit = async (e) => {
+    e.preventDefault(); err.textContent = "";
+    const b = { type: kind, board_id: Number(sel.value), tags: tags.value.split(/[\s,]+/).map((t) => t.replace(/^#/, "")).filter(Boolean) };
+    if (kind === "note") { b.body = text.value.trim(); if (!b.body) { err.textContent = ERR_TH.bad_note_empty; return; } }
+    else { b.url = url.value.trim(); if (!safeHref(b.url)) { err.textContent = "ใส่ลิงก์ที่ขึ้นต้นด้วย http:// หรือ https://"; return; } }
+    try { await api("/api/keep", "POST", b); $("dlg").close(); toast("เก็บแล้ว"); rerenderKeep(); }
+    catch (er) { err.textContent = er.message === "duplicate" ? "ลิงก์นี้อยู่ในคลังแล้ว" : ERR_TH[er.message] || "เก็บไม่สำเร็จ"; }
+  };
+  $("dlg").showModal(); text.focus();
+}
+async function addBoard() {
+  const name = (prompt("ชื่อบอร์ดใหม่ (ไม่เกิน 30 ตัวอักษร)") || "").trim();
+  if (!name) return;
+  try { await api("/api/keep/boards", "POST", { name }); toast("เพิ่มบอร์ดแล้ว"); rerenderKeep(); }
+  catch (e) { fail(e, e.message === "board_exists" ? "มีบอร์ดชื่อนี้แล้ว" : "เพิ่มบอร์ดไม่สำเร็จ"); }
 }
 
 // ---------- ตั้งค่า ----------
@@ -719,9 +882,15 @@ async function pageSettings() {
         h("p", { style: "margin:8px 0 0" }, "OA ส่วนตัว “LILY” ยังเตือนงานตามเวลาและรับคำสั่งนัดทีมเหมือนเดิม"),
         h("p", { class: "muted" }, "OA ทีม “Facty” และผู้รับสรุปทีม ตั้งค่าที่ Dashboard → ตั้งค่า → ผู้รับสรุปทีม (LINE)"), h("a", { href: DASH_URL + "/settings/line-recipients", target: "_blank", rel: "noopener" }, "เปิดหน้าผู้รับสรุปทีม")),
       card("ข้อมูลและบัญชี", "",
-        h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "ดาวน์โหลดไฟล์สำรอง (JSON)"), h("div", { class: "muted" }, "งาน โน้ต และข้อมูลอื่นในลิลลี่")), h("button", { class: "btn primary sm", onclick: exportJson }, "ดาวน์โหลด")),
+        h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "ดาวน์โหลดไฟล์สำรอง (JSON)"), h("div", { class: "muted" }, "งาน คลัง (ไม่รวมไฟล์รูป) และข้อมูลอื่นในลิลลี่")), h("button", { class: "btn primary sm", onclick: exportJson }, "ดาวน์โหลด")),
         h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "งานที่เสร็จแล้ว"), h("div", { class: "muted" }, "เก็บไว้ 3 เดือน แล้วลบอัตโนมัติ")), h("span", { class: "pill p-ok" }, "เปิดอยู่")),
-        h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "บัญชีที่เข้าระบบ"), h("div", { class: "muted" }, me || tokenEmail() || "Google · อีเมลใน whitelist")), h("button", { class: "btn sm", onclick: () => signOut("") }, "ออกจากระบบ")))));
+        h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "บัญชีที่เข้าระบบ"), h("div", { class: "muted" }, me || tokenEmail() || "Google · อีเมลใน whitelist")), h("button", { class: "btn sm", onclick: () => signOut("") }, "ออกจากระบบ")),
+        h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "ออกจากระบบทุกเครื่อง"), h("div", { class: "muted" }, "เช่น มือถือหาย · ทุกเครื่องรวมเครื่องนี้ต้องล็อกอินใหม่")), h("button", { class: "btn sm", onclick: revokeAll }, "ออกทุกเครื่อง")))));
+}
+async function revokeAll() {
+  if (!confirm("ออกจากระบบทุกเครื่อง (รวมเครื่องนี้)?")) return;
+  try { await api("/api/session/revoke-all", "POST", {}); signOut("ออกจากระบบทุกเครื่องแล้ว เข้าสู่ระบบใหม่ได้เลย"); }
+  catch (e) { fail(e, "ทำรายการไม่สำเร็จ"); }
 }
 async function exportJson() {
   try {
@@ -766,6 +935,8 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || $("page").hidden) return;
   if (token && !tokenUsable(token)) signOut("กำลังเข้าสู่ระบบอีกครั้ง…", true); else if (token && Date.now() - lastRoute > 60000) route(); // กลับมาหลังห่างไป 1 นาทีขึ้นไปค่อยโหลดใหม่
 });
+// คลัง: ออกจากแอปไปแล้ว ของส่วนตัวต้องกด “แสดงส่วนตัว” ใหม่
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && st.keepPriv) { st.keepPriv = false; st.keepHide = true; } else if (document.visibilityState === "visible" && st.keepHide) { st.keepHide = false; if (page === "keep" && token) rerenderKeep(); } });
 window.addEventListener("hashchange", () => { if (token && !/[#&]k=/.test(location.hash)) route(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
