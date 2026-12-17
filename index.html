@@ -60,6 +60,20 @@
   .scale { display:flex; flex-wrap:wrap; gap:6px; }
   .scale button { min-height:38px; padding:0 12px; border-radius:99px; border:2px solid var(--line2); background:var(--card); font-weight:600; font-size:13.5px; }
   .scale button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--accent); }
+  .picks { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; }
+  .picks .pick { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px 8px; border-radius:14px; border:2px solid transparent; background:transparent; font:inherit; font-size:12px; font-weight:600; color:var(--ink2); cursor:pointer; min-width:0; }
+  .picks .pick:hover { background:var(--soft); }
+  .picks .pick[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--accent); }
+  .picks .pick span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  .picks .pick:disabled { opacity:.5; }
+  .hero { position:relative; border-radius:22px; overflow:hidden; min-height:150px; padding:22px 26px; margin-bottom:16px; display:flex; align-items:center;
+    background:#D6E4F7 url(img/banner-dashboard.webp) right center / cover no-repeat; color:#0F1E4A; }
+  .hero .head { margin:0; } .hero h1 { color:#0F1E4A; } .hero .sub { color:#33405C; }
+  @media (max-width: 640px) { .hero { min-height:120px; background-position:78% center; } .hero::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg, rgba(214,228,247,.95) 35%, rgba(214,228,247,0) 75%); } .hero > * { position:relative; } }
+  button.area.photo { position:relative; aspect-ratio:16/10; padding:0; overflow:hidden; justify-content:flex-end; background-size:cover; background-position:center; border-width:3px; }
+  button.area.photo .lbl { position:absolute; left:10px; bottom:10px; right:10px; display:flex; flex-direction:column; gap:2px; align-items:flex-start; }
+  button.area.photo b { background:rgba(255,255,255,.94); padding:4px 10px; border-radius:99px; font-size:13px; }
+  button.area.photo span { background:rgba(15,30,74,.72); color:#fff; padding:2px 8px; border-radius:99px; font-size:11.5px; }
   .advice { background:var(--soft); border-radius:12px; padding:12px 14px; font-size:15px; }
   .cal { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); border-top:1px solid var(--line); border-left:1px solid var(--line); border-radius:12px; overflow:hidden; min-width:620px; }
   .cal > div { border-right:1px solid var(--line); border-bottom:1px solid var(--line); padding:5px; min-height:104px; display:flex; flex-direction:column; gap:3px; background:var(--card); }
@@ -299,6 +313,11 @@ function route() {
   ({ dash: pageDash, plan: pagePlan, tasks: pageTasks, habits: pageHabits, goals: pageGoals, progress: pageProgress, mood: pageMood, keep: pageKeep, settings: pageSettings })[page]().catch((e) => { if (e && e.stale) return; box.replaceChildren(h("p", { class: "center" }, "โหลดไม่สำเร็จ")); fail(e, "โหลดไม่สำเร็จ"); });
 }
 const head = (title, sub, ...right) => h("div", { class: "head" }, h("div", {}, h("h1", {}, title), sub ? h("p", { class: "sub" }, sub) : null), right.length ? h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, ...right) : null);
+// รูปประกอบ (17/12/2026): img/energy-1..5 · img/mood-1..5 · img/area-<key> · img/banner-dashboard
+const IMG = (name) => `img/${name}.webp`;
+const pic = (name, size, alt = "") => h("img", { src: IMG(name), alt, width: String(size), height: String(size), loading: "lazy", decoding: "async", style: `width:${size}px;height:${size}px;object-fit:contain;display:block` });
+// ปุ่มเลือกแบบมีรูป: [ค่า, ป้าย] → ปุ่มรูปเหนือข้อความ
+const picBtn = (kind, v, label, pressed, onclick, size = 56) => h("button", { type: "button", class: "pick", "aria-pressed": String(pressed), "aria-label": label, onclick }, pic(`${kind}-${v}`, size), h("span", {}, label));
 const card = (title, sub, ...kids) => h("section", { class: "card" }, h("h2", {}, h("span", {}, title), sub ? h("small", {}, sub) : null), ...kids);
 const srcPill = (src) => (src === "google" ? h("span", { class: "pill p-g" }, "Google") : src === "dashboard" ? h("span", { class: "pill p-d" }, "Dashboard") : h("span", { class: "pill p-t" }, "งาน LILY"));
 
@@ -308,17 +327,17 @@ async function pageDash() {
   const box = $("page");
   const energyCard = card("LILY แนะนำเช้านี้", thd(d.today),
     d.advice ? h("p", { class: "advice" }, "💡 " + d.advice) : h("p", { class: "muted" }, "เช้านี้พลังงานเป็นยังไงบ้าง? เลือกแล้วลิลลี่จะแนะนำวันนี้ให้"),
-    h("div", { class: "scale", role: "group", "aria-label": "พลังงานวันนี้", style: "margin-top:10px" }, ...[1, 2, 3, 4, 5].map((v) =>
-      h("button", { type: "button", "aria-pressed": String(d.energy === v), onclick: async (ev) => {
+    h("div", { class: "picks", role: "group", "aria-label": "พลังงานวันนี้", style: "margin-top:10px" }, ...[1, 2, 3, 4, 5].map((v) =>
+      picBtn("energy", v, ENERGY[v], d.energy === v, async (ev) => {
         ev.currentTarget.parentElement.querySelectorAll("button").forEach((b) => (b.disabled = true));
         try { await api("/api/wellbeing/energy", "POST", { energy: v }); route(); } catch (e) { fail(e); route(); }
-      } }, `${v} ${ENERGY[v]}`))));
+      }))));
   const y = d.yesterday;
   const moodSel = { mood: y.mood, tags: new Set(y.tags) };
   const tagBox = h("div", { class: "scale", style: "margin-top:8px" });
   const drawTags = () => tagBox.replaceChildren(...TAGS_DEFAULT.map((t) => h("button", { type: "button", "aria-pressed": String(moodSel.tags.has(t)), onclick: () => { moodSel.tags.has(t) ? moodSel.tags.delete(t) : moodSel.tags.add(t); drawTags(); } }, t)));
   drawTags();
-  const moodBtns = h("div", { class: "scale", role: "group", "aria-label": "อารมณ์เมื่อวาน" }, ...[5, 4, 3, 2, 1].map((v) => h("button", { type: "button", "aria-pressed": String(moodSel.mood === v), onclick: (ev) => { moodSel.mood = v; ev.currentTarget.parentElement.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String([5, 4, 3, 2, 1][i] === v))); } }, MOOD[v])));
+  const moodBtns = h("div", { class: "picks", role: "group", "aria-label": "อารมณ์เมื่อวาน" }, ...[5, 4, 3, 2, 1].map((v) => picBtn("mood", v, MOOD[v], moodSel.mood === v, (ev) => { moodSel.mood = v; ev.currentTarget.parentElement.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String([5, 4, 3, 2, 1][i] === v))); })));
   const moodCard = card("เมื่อวานรู้สึกยังไง", thd(y.day), moodBtns, h("p", { class: "muted", style: "margin:10px 0 0" }, "อะไรเกิดขึ้นบ้าง (เลือกได้หลายอัน)"), tagBox,
     h("div", { class: "actions" }, h("button", { class: "btn primary sm", type: "button", onclick: async () => {
       if (!moodSel.mood) { toast("เลือกอารมณ์ก่อน"); return; }
@@ -347,7 +366,7 @@ async function pageDash() {
     h("div", { class: "row" }, h("span", { class: "grow" }, "งานของฉันที่ครบกำหนดวันนี้"), h("b", {}, String(db.due))),
     ...db.items.map((i) => h("div", { class: "row" }, h("a", { class: "grow", href: i.href, target: "_blank", rel: "noopener" }, i.title), h("span", { class: "muted" }, i.sub || ""))),
     d.sources.dashboardError ? h("p", { class: "err" }, "อ่าน Dashboard ไม่ได้: " + d.sources.dashboardError) : null);
-  box.replaceChildren(head("สวัสดีจ้า", `${DOW[dowOf(d.today)]} ${thd(d.today)} ${Number(d.today.slice(0, 4)) + 543}`),
+  box.replaceChildren(h("section", { class: "hero", "aria-label": "ทักทาย" }, head("สวัสดีจ้า", `${DOW[dowOf(d.today)]} ${thd(d.today)} ${Number(d.today.slice(0, 4)) + 543}`)),
     h("div", { class: "grid" }, energyCard, moodCard, card("งานวันนี้", `${d.tasks.length} งาน`, taskList), card("นัดและงานจากแหล่งอื่น", "Google · Dashboard", agenda), card("นิสัยวันนี้", "", habits), gl ? goalsMini(gl) : null, pg ? areasMini(pg) : null, dash));
 }
 
@@ -553,8 +572,8 @@ async function pageGoals() {
   const all = goalData.goals, active = all.filter((g) => !g.done), done = all.filter((g) => g.done);
   const areaTiles = h("section", { class: "areas", "aria-label": "6 ด้านของชีวิต" }, ...Object.entries(AREA).map(([k, a]) => {
     const gs = active.filter((g) => g.area === k), avg = gs.length ? Math.round(gs.reduce((s, g) => s + g.pct, 0) / gs.length) : null;
-    return h("button", { type: "button", class: "area", "aria-pressed": String(st.goalArea === k), style: `background:${a[2]};color:${a[1]}`, onclick: () => { st.goalArea = st.goalArea === k ? "all" : k; route(); } },
-      h("b", {}, a[0]), h("span", {}, gs.length ? `${gs.length} เป้าหมาย · เฉลี่ย ${avg}%` : "ยังไม่มีเป้าหมาย"));
+    return h("button", { type: "button", class: "area photo", "aria-pressed": String(st.goalArea === k), "aria-label": `${a[0]}: ${gs.length ? `${gs.length} เป้าหมาย เฉลี่ย ${avg}%` : "ยังไม่มีเป้าหมาย"}`, style: `background-color:${a[2]};background-image:url(${IMG("area-" + k)});color:${a[1]}`, onclick: () => { st.goalArea = st.goalArea === k ? "all" : k; route(); } },
+      h("div", { class: "lbl" }, h("b", {}, a[0]), h("span", {}, gs.length ? `${gs.length} เป้า · ${avg}%` : "ยังไม่มีเป้า")));
   }));
   const stats = h("div", { class: "stat" }, card("กำลังทำ", "", h("b", {}, String(active.length))), card("งานที่ทำเสร็จเดือนนี้", "", h("b", {}, String(goalData.tasksDoneThisMonth))), card("สำเร็จแล้ว", "", h("b", {}, String(done.length))));
   const tabs = h("div", { class: "seg", role: "group", "aria-label": "สถานะ" }, ...[["active", `กำลังทำ (${active.length})`], ["done", `สำเร็จ (${done.length})`], ["all", `ทั้งหมด (${all.length})`]].map(([k, l]) =>
@@ -683,7 +702,7 @@ async function pageMood() {
 }
 function dayForm(day, cur, tags) {
   const f = $("dlgForm"), sel = { energy: cur?.energy ?? null, mood: cur?.mood ?? null, tags: new Set(cur?.tags || []) }, err = h("div", { class: "err" });
-  const scale = (k, labels, order) => h("div", { class: "scale", role: "group", "aria-label": k === "mood" ? "อารมณ์" : "พลังงาน" }, ...order.map((v) => h("button", { type: "button", "aria-pressed": String(sel[k] === v), onclick: (ev) => { sel[k] = sel[k] === v ? null : v; ev.currentTarget.parentElement.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(order[i] === sel[k]))); } }, labels[v])));
+  const scale = (k, labels, order) => h("div", { class: "picks", role: "group", "aria-label": k === "mood" ? "อารมณ์" : "พลังงาน" }, ...order.map((v) => picBtn(k, v, labels[v], sel[k] === v, (ev) => { sel[k] = sel[k] === v ? null : v; ev.currentTarget.parentElement.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(order[i] === sel[k]))); }, 44)));
   const tagBox = h("div", { class: "scale" }); const drawT = () => tagBox.replaceChildren(...tags.map((t) => h("button", { type: "button", "aria-pressed": String(sel.tags.has(t)), onclick: () => { sel.tags.has(t) ? sel.tags.delete(t) : sel.tags.add(t); drawT(); } }, t))); drawT();
   const note = h("textarea", { class: "i", rows: "3", maxlength: "500", id: "df-note" }); note.value = cur?.note || "";
   f.replaceChildren(h("strong", {}, `บันทึก ${DOW[dowOf(day)]} ${thd(day)}`), h("label", { class: "f" }, "อารมณ์"), scale("mood", MOOD, [5, 4, 3, 2, 1]), h("label", { class: "f" }, "พลังงานตอนเช้า"), scale("energy", ENERGY, [1, 2, 3, 4, 5]),
