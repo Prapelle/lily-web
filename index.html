@@ -198,7 +198,7 @@ const MOOD = { 5: "ดีมาก", 4: "ดี", 3: "เฉย ๆ", 2: "ไม
 const KIND_LABEL = { prod: "Due date การ์ด Production", report: "กำหนดส่งรายงานลูกค้า", contact: "นัดติดต่อครั้งถัดไป", event: "อีเวนต์บริษัท", plan: "งานในแผนงานที่ถูกแท็ก", cal: "นัดในปฏิทินบริษัท" };
 const KIND_SUB = { prod: "เฉพาะการ์ดที่คุณเป็นผู้ร่วมงาน", report: "การ์ดงานขายในขั้นรายงาน", contact: "Developer · Home Builder · Leads ของทั้งทีม", event: "Top deal · Home expo · Celebrate night", plan: "จากระบบแผนงานของ Dashboard", cal: "ตัดซ้ำกับ Google Calendar อัตโนมัติ" };
 const ERR_TH = { in_the_past: "เวลานั้นผ่านไปแล้ว", bad_title: "ชื่องานต้องไม่ว่างและไม่เกิน 200 ตัวอักษร", bad_date: "วันที่ไม่ถูกต้อง", bad_time: "เวลาไม่ถูกต้อง", time_without_date: "ใส่เวลาแล้วต้องเลือกวันที่ด้วย", repeat_needs_date: "งานที่ทำซ้ำต้องเลือกวันที่เริ่ม", bad_project: "ชื่อหมวดไม่เว้นวรรค ไม่เกิน 30 ตัว", bad_note_too_long: "โน้ตยาวเกิน 2,000 ตัวอักษร", bad_note_empty: "โน้ตต้องไม่ว่าง", keyword_taken: "คำเช็กอินนี้มีนิสัยอื่นใช้แล้ว", name: "ใส่ชื่อนิสัย", target: "เป้าต่อสัปดาห์ 1–7 วัน",
-  goal_title: "ใส่ชื่อเป้าหมาย", goal_area: "เลือกด้านของชีวิต", goal_kind: "เลือกวิธีวัดผล", goal_project: "ใส่ชื่อหมวด # (ไม่เว้นวรรค)", goal_habit: "เลือกนิสัย", goal_target: "เป้าตัวเลขต้องมากกว่า 0", goal_value: "ตัวเลขไม่ถูกต้อง" };
+  goal_title: "ใส่ชื่อเป้าหมาย", goal_area: "เลือกด้านของชีวิต", goal_kind: "เลือกวิธีวัดผล", goal_project: "ใส่ชื่อหมวด # (ไม่เว้นวรรค)", goal_habit: "เลือกนิสัย", goal_target: "เป้าตัวเลขต้องมากกว่า 0", goal_value: "ตัวเลขไม่ถูกต้อง", not_configured: "ฝั่งเซิร์ฟเวอร์ยังตั้งค่าไม่ครบ" };
 
 let token = null, page = "dash", me = "";
 const st = { kinds: loadKinds(), srcOn: { g: true, d: true, t: true }, planView: "month", planCursor: null, sel: null, tasksTab: "open", pfilter: "", habitWeek: 0, moodMonth: 0, goalTab: "active", goalArea: "all", progMonth: 0 };
@@ -225,16 +225,20 @@ function dueText(t) {
 }
 
 // ---------- เรียก API ----------
+let navSeq = 0; // กันผลลัพธ์ของหน้าเก่าที่โหลดช้าเขียนทับหน้าที่เพิ่งเปิด
 async function api(path, method = "GET", body) {
+  const seq = navSeq;
   const headers = { Authorization: "Bearer " + token };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const res = await fetch(API_BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   let out = null; try { out = await res.json(); } catch {}
   if (!res.ok) { const e = new Error((out && out.error) || "http_" + res.status); e.status = res.status; e.missing = out && out.missing; throw e; }
+  if (method === "GET" && seq !== navSeq) { const e = new Error("stale"); e.stale = true; throw e; }
   return out;
 }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.tm); toast.tm = setTimeout(() => (t.hidden = true), 2600); }
 function fail(e, fallback) {
+  if (e && e.stale) return;
   if (e.status === 401) { signOut("เซสชันหมดอายุ กำลังเข้าสู่ระบบอีกครั้ง…", true); return; }
   if (e.status === 403) { signOut("บัญชีนี้ไม่ได้รับอนุญาต"); return; }
   toast(ERR_TH[e.message] || fallback || "ทำรายการไม่สำเร็จ");
@@ -264,13 +268,15 @@ function renderNav() {
 const MOBILE = window.matchMedia("(max-width: 860px)"), MOBILE_MAIN = ["dash", "plan", "tasks", "goals", "habits"];
 MOBILE.addEventListener("change", () => renderNav());
 function go(p) { if (location.hash !== "#" + p) location.hash = p; else route(); }
+let lastRoute = 0;
 function route() {
+  navSeq++; lastRoute = Date.now();
   const p = location.hash.replace(/^#/, "");
   page = PAGES.some((x) => x.id === p) ? p : "dash";
   renderNav();
   $("fab").hidden = !["tasks", "notes", "habits", "goals"].includes(page);
   const box = $("page"); box.replaceChildren(h("p", { class: "center" }, "กำลังโหลด…"));
-  ({ dash: pageDash, plan: pagePlan, tasks: pageTasks, habits: pageHabits, goals: pageGoals, progress: pageProgress, mood: pageMood, notes: pageNotes, settings: pageSettings })[page]().catch((e) => { box.replaceChildren(h("p", { class: "center" }, "โหลดไม่สำเร็จ")); fail(e, "โหลดไม่สำเร็จ"); });
+  ({ dash: pageDash, plan: pagePlan, tasks: pageTasks, habits: pageHabits, goals: pageGoals, progress: pageProgress, mood: pageMood, notes: pageNotes, settings: pageSettings })[page]().catch((e) => { if (e && e.stale) return; box.replaceChildren(h("p", { class: "center" }, "โหลดไม่สำเร็จ")); fail(e, "โหลดไม่สำเร็จ"); });
 }
 const head = (title, sub, ...right) => h("div", { class: "head" }, h("div", {}, h("h1", {}, title), sub ? h("p", { class: "sub" }, sub) : null), right.length ? h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, ...right) : null);
 const card = (title, sub, ...kids) => h("section", { class: "card" }, h("h2", {}, h("span", {}, title), sub ? h("small", {}, sub) : null), ...kids);
@@ -385,6 +391,7 @@ async function pagePlan() {
 // ---------- งาน ----------
 let taskData = null;
 async function pageTasks() {
+  const t0 = todayStr(), dashP = api(`/api/plan?from=${addDays(t0, -14)}&to=${addDays(t0, 14)}&kinds=plan,prod,report`).catch((e) => e); // ยิงพร้อมกัน
   taskData = await api("/api/tasks");
   me = taskData.email;
   const open = taskData.open, today = todayStr(), isDue = (t) => t.due_at && ymd(new Date(t.due_at)) <= today;
@@ -417,7 +424,7 @@ async function pageTasks() {
   // งานจาก Dashboard (อ่านอย่างเดียว) — 14 วันข้างหน้า
   let dashBox = null;
   try {
-    const f = await api(`/api/plan?from=${addDays(today, -14)}&to=${addDays(today, 14)}&kinds=plan,prod,report`);
+    const f = await dashP; if (f instanceof Error) throw f;
     const mine = f.items.filter((i) => i.src === "dashboard" && !i.done && !i.id.startsWith("phase:"));
     dashBox = card("จาก Dashboard", "งานแผนงานและการ์ดที่ถูกแท็ก · อ่านอย่างเดียว",
       ...mine.map((i) => h("div", { class: "row" }, h("div", { class: "grow" }, h("a", { href: i.href, target: "_blank", rel: "noopener" }, i.title), h("div", { class: "muted" }, `${thd(i.start.slice(0, 10))}${i.sub ? " · " + i.sub : ""}`)), i.start < today ? h("span", { class: "pill p-bad" }, "เลยกำหนด") : null)),
@@ -700,7 +707,7 @@ async function pageSettings() {
       card("ข้อมูลและบัญชี", "",
         h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "ดาวน์โหลดไฟล์สำรอง (JSON)"), h("div", { class: "muted" }, "งาน โน้ต และข้อมูลอื่นในลิลลี่")), h("button", { class: "btn primary sm", onclick: exportJson }, "ดาวน์โหลด")),
         h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "งานที่เสร็จแล้ว"), h("div", { class: "muted" }, "เก็บไว้ 3 เดือน แล้วลบอัตโนมัติ")), h("span", { class: "pill p-ok" }, "เปิดอยู่")),
-        h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "บัญชีที่เข้าระบบ"), h("div", { class: "muted" }, me || "Google · อีเมลใน whitelist")), h("button", { class: "btn sm", onclick: () => signOut("") }, "ออกจากระบบ")))));
+        h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "บัญชีที่เข้าระบบ"), h("div", { class: "muted" }, me || tokenEmail() || "Google · อีเมลใน whitelist")), h("button", { class: "btn sm", onclick: () => signOut("") }, "ออกจากระบบ")))));
 }
 async function exportJson() {
   try {
@@ -715,11 +722,7 @@ function show(which) { $("login").hidden = which !== "login"; $("page").hidden =
 function setStatus(msg) { show("status"); $("status").textContent = msg; }
 async function start() {
   show("app");
-  try { const t = await api("/api/tasks"); me = t.email; } catch (e) {
-    if (e.message === "not_configured") { setStatus("ฝั่งเซิร์ฟเวอร์ยังตั้งค่าไม่ครบ — ขาด: " + ((e.missing && e.missing.join(", ")) || "?")); return; }
-    if (e.status === 401 || e.status === 403) { fail(e); return; }
-  }
-  route();
+  route(); // ไม่ต้องรอ /api/tasks ก่อน (เดิมเสีย ~0.3 วิ) — หน้าแรกเรียก API เองและจัดการ 401/403 ผ่าน fail()
 }
 function signOut(msg, retry) {
   token = null;
@@ -737,6 +740,7 @@ async function onCredential(resp) {
   } catch {}
   start();
 }
+function tokenEmail() { try { return JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).email || ""; } catch { return ""; } }
 function tokenUsable(tok) { try { const p = JSON.parse(atob(tok.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); return p.exp * 1000 > Date.now() + 30000; } catch { return false; } }
 function initGoogle() {
   if (!(window.google && google.accounts && google.accounts.id)) { setTimeout(initGoogle, 100); return; }
@@ -746,7 +750,7 @@ function initGoogle() {
 }
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || $("page").hidden) return;
-  if (token && !tokenUsable(token)) signOut("กำลังเข้าสู่ระบบอีกครั้ง…", true); else if (token) route();
+  if (token && !tokenUsable(token)) signOut("กำลังเข้าสู่ระบบอีกครั้ง…", true); else if (token && Date.now() - lastRoute > 60000) route(); // กลับมาหลังห่างไป 1 นาทีขึ้นไปค่อยโหลดใหม่
 });
 window.addEventListener("hashchange", () => { if (token && !/[#&]k=/.test(location.hash)) route(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
