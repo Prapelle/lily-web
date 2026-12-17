@@ -2,664 +2,617 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LILY — งานของฉัน</title>
-<meta name="theme-color" content="#d9627d">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LILY — ผู้ช่วยส่วนตัว</title>
+<meta name="theme-color" content="#2563EB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LILY">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#faf7f5; --card:#fff; --ink:#2b2523; --mute:#8a7f7a; --line:#eadfda; --accent:#d9627d; --ok:#3f9d6b; --warn:#c9482b; }
+  :root { --bg:#F4F6FB; --card:#fff; --ink:#0F1E4A; --ink2:#33405C; --mute:#5B6787; --line:#EAEEF5; --line2:#D5DBE6; --accent:#2563EB; --accent2:#1D4ED8; --soft:#EEF3FF;
+    --ok:#047857; --okbg:#DDF6EE; --warn:#C2410C; --warnbg:#FFEDD5; --bad:#B91C1C; --badbg:#FEE2E2;
+    --g:#1D4ED8; --gbg:#E6EEFF; --d:#9A3412; --dbg:#FFEDD5; --t:#047857; --tbg:#DDF6EE; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#1d1a19; --card:#272322; --ink:#f1ebe8; --mute:#a39893; --line:#3a3432; --accent:#ee8aa1; --ok:#62c28f; --warn:#f08466; }
+    :root { --bg:#0E1424; --card:#161E33; --ink:#EEF2FF; --ink2:#C7D0E6; --mute:#94A0BF; --line:#243050; --line2:#33406A; --soft:#1C2A52; --gbg:#1C2A52; --g:#9DB8FF; --dbg:#3A2414; --d:#FDBA74; --tbg:#0F3328; --t:#6EE7B7; --okbg:#0F3328; --ok:#6EE7B7; --warnbg:#3A2414; --warn:#FDBA74; --badbg:#3B1518; --bad:#FCA5A5; }
   }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Noto Sans Thai",sans-serif; }
-  main { max-width:640px; margin:0 auto; padding:16px; }
-  header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
-  h1 { font-size:20px; margin:0; }
-  .who { font-size:12px; color:var(--mute); }
-  button { font:inherit; color:inherit; cursor:pointer; }
-  .link { background:none; border:0; color:var(--accent); padding:4px 0; font-size:13px; }
-  .tabs { display:flex; gap:6px; margin-bottom:12px; }
-  .tab { flex:1; padding:8px; border:1px solid var(--line); background:var(--card); border-radius:10px; font-size:14px; }
-  .tab[aria-selected="true"] { border-color:var(--accent); color:var(--accent); font-weight:600; }
-  ul { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
-  li { display:flex; align-items:flex-start; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
-  li.busy { opacity:.5; pointer-events:none; }
-  .chk { flex:none; width:28px; height:28px; border-radius:50%; border:2px solid var(--accent); background:none; color:#fff; display:grid; place-items:center; font-size:16px; line-height:1; }
-  .done .chk { background:var(--ok); border-color:var(--ok); }
-  .body { flex:1; min-width:0; }
-  .title { overflow-wrap:anywhere; }
-  .done .title { text-decoration:line-through; color:var(--mute); }
-  .meta { font-size:13px; color:var(--mute); }
-  .meta .late { color:var(--warn); font-weight:600; }
-  .meta .today { color:var(--accent); font-weight:600; }
-  .id { font-size:12px; color:var(--mute); flex:none; }
-  .empty, .msg { text-align:center; color:var(--mute); padding:32px 8px; }
-  .err { color:var(--warn); }
-  #gbtn { display:flex; justify-content:center; margin:24px 0; }
-  .sr { position:absolute; left:-9999px; }
-  .edit { flex:none; background:none; border:0; color:var(--mute); font-size:13px; padding:4px 6px; }
-  .rep { color:var(--accent); }
-  .fab { position:fixed; right:16px; bottom:16px; width:56px; height:56px; border-radius:50%; border:0; background:var(--accent); color:#fff; font-size:30px; line-height:1; box-shadow:0 2px 10px rgba(0,0,0,.25); }
-  .foot { text-align:center; margin:24px 0 80px; }
-  dialog { border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--ink); padding:16px; width:min(92vw,420px); }
-  dialog::backdrop { background:rgba(0,0,0,.4); }
-  label { display:block; font-size:13px; color:var(--mute); margin:10px 0 4px; }
-  input, select { width:100%; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px; }
-  .row { display:flex; gap:8px; } .row > div { flex:1; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 Inter,"IBM Plex Sans Thai",system-ui,sans-serif; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  a { color:var(--accent); text-decoration:none; }
+  .layout { display:flex; min-height:100vh; }
+  nav.side { flex:0 0 220px; background:var(--card); border-right:1px solid var(--line); padding:20px 12px; display:flex; flex-direction:column; gap:2px; position:sticky; top:0; height:100vh; }
+  .brand { display:flex; align-items:center; gap:10px; padding:0 8px 10px; }
+  .brand img { width:40px; height:40px; border-radius:12px; object-fit:cover; }
+  .brand b { display:block; font-size:17px; } .brand small { color:var(--mute); font-size:12px; }
+  .grp { padding:14px 12px 4px; font-size:11.5px; font-weight:600; color:var(--mute); letter-spacing:.04em; }
+  .nav { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:12px; color:var(--ink2); border:0; background:none; text-align:left; width:100%; font-size:15px; }
+  .nav[aria-current="page"] { background:var(--soft); color:var(--accent); font-weight:600; }
+  .nav svg { flex:none; }
+  main { flex:1; min-width:0; padding:24px 28px 96px; max-width:1240px; }
+  h1 { font-size:26px; margin:0; } .sub { color:var(--mute); font-size:14px; margin:2px 0 0; }
+  .head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:18px; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); align-items:start; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px 20px; box-shadow:0 1px 3px rgba(15,30,74,.05); }
+  .card h2 { font-size:16px; margin:0 0 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .card h2 small { font-weight:400; color:var(--mute); font-size:12.5px; }
+  .muted { color:var(--mute); font-size:13.5px; }
+  .btn { min-height:40px; padding:0 16px; border-radius:12px; border:1px solid var(--line2); background:var(--card); font-weight:500; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  .btn.sm { min-height:34px; padding:0 12px; font-size:13.5px; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .pill { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .p-g { background:var(--gbg); color:var(--g); } .p-d { background:var(--dbg); color:var(--d); } .p-t { background:var(--tbg); color:var(--t); }
+  .p-ok { background:var(--okbg); color:var(--ok); } .p-warn { background:var(--warnbg); color:var(--warn); } .p-bad { background:var(--badbg); color:var(--bad); }
+  .row { display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); }
+  .row:first-child { border-top:0; }
+  .row .grow { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .chk { flex:none; width:26px; height:26px; border-radius:50%; border:2px solid var(--accent); background:none; color:#fff; display:grid; place-items:center; font-size:14px; }
+  .chk.on { background:var(--ok); border-color:var(--ok); }
+  .seg { display:flex; gap:4px; background:var(--line); padding:4px; border-radius:12px; }
+  .seg button { border:0; background:transparent; padding:6px 12px; border-radius:9px; color:var(--mute); font-weight:600; font-size:14px; }
+  .seg button[aria-pressed="true"] { background:var(--card); color:var(--ink); box-shadow:0 1px 2px rgba(15,30,74,.12); }
+  .scale { display:flex; flex-wrap:wrap; gap:6px; }
+  .scale button { min-height:38px; padding:0 12px; border-radius:99px; border:2px solid var(--line2); background:var(--card); font-weight:600; font-size:13.5px; }
+  .scale button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--accent); }
+  .advice { background:var(--soft); border-radius:12px; padding:12px 14px; font-size:15px; }
+  .cal { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); border-top:1px solid var(--line); border-left:1px solid var(--line); border-radius:12px; overflow:hidden; min-width:620px; }
+  .cal > div { border-right:1px solid var(--line); border-bottom:1px solid var(--line); padding:5px; min-height:104px; display:flex; flex-direction:column; gap:3px; background:var(--card); }
+  .cal .dow { min-height:0; text-align:center; font-weight:600; font-size:12.5px; color:var(--mute); background:var(--bg); }
+  .cal .out { background:var(--bg); }
+  .cal .num { font-size:13px; font-weight:600; width:24px; height:24px; display:grid; place-items:center; border-radius:99px; }
+  .cal .today .num { background:var(--accent); color:#fff; }
+  .ev { display:block; width:100%; text-align:left; font-size:11.5px; line-height:1.3; padding:3px 6px; border-radius:6px; border:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ev.done { text-decoration:line-through; opacity:.7; }
+  .ev.g { background:var(--gbg); color:var(--g); } .ev.d { background:var(--dbg); color:var(--d); } .ev.t { background:var(--tbg); color:var(--t); }
+  .week { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:8px; min-width:620px; }
+  .week .dh { text-align:center; padding:6px 0; border-radius:12px; background:var(--line); font-size:12px; }
+  .week .dh.today { background:var(--accent); color:#fff; }
+  .week .dh b { display:block; font-size:19px; }
+  .scroll { overflow-x:auto; }
+  .split { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; }
+  .split > .main { flex:3 1 560px; min-width:0; } .split > .aside { flex:1 1 260px; min-width:0; display:flex; flex-direction:column; gap:16px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0 12px; }
+  .chips button { min-height:34px; padding:0 12px; border-radius:99px; font-weight:600; font-size:13px; border:2px solid var(--line2); background:var(--card); color:var(--mute); }
+  .chips button[aria-pressed="true"].g { border-color:var(--g); background:var(--gbg); color:var(--g); }
+  .chips button[aria-pressed="true"].d { border-color:var(--d); background:var(--dbg); color:var(--d); }
+  .chips button[aria-pressed="true"].t { border-color:var(--t); background:var(--tbg); color:var(--t); }
+  .hgrid { display:grid; grid-template-columns:minmax(140px,1.5fr) repeat(7, minmax(36px,1fr)) 70px; gap:6px; align-items:center; min-width:560px; }
+  .hgrid .cell { height:36px; border-radius:10px; border:2px solid var(--line2); background:var(--card); }
+  .hgrid .cell.on { background:var(--ok); border-color:var(--ok); }
+  .hgrid .cell:disabled { opacity:.35; cursor:default; }
+  .hgrid .hd { text-align:center; font-size:12px; color:var(--mute); }
+  .hgrid .hd.today { color:var(--accent); font-weight:700; }
+  .mgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(38px, 1fr)); gap:4px; }
+  .mgrid button { height:38px; border-radius:8px; border:0; font-size:11.5px; font-weight:600; background:var(--line); color:var(--mute); }
+  .m5 { background:#16A34A !important; color:#fff !important; } .m4 { background:#84CC16 !important; color:#1A2E05 !important; } .m3 { background:#EAB308 !important; color:#2A2000 !important; }
+  .m2 { background:#F97316 !important; color:#2A1200 !important; } .m1 { background:#DC2626 !important; color:#fff !important; }
+  .stat { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); margin-bottom:16px; }
+  .stat .card b { display:block; font-size:24px; }
+  label.f { display:block; font-size:13px; color:var(--mute); margin:10px 0 4px; }
+  input.i, select.i, textarea.i { width:100%; background:var(--bg); border:1px solid var(--line2); border-radius:10px; padding:9px 10px; }
+  dialog { border:1px solid var(--line); border-radius:16px; background:var(--card); color:var(--ink); padding:18px; width:min(94vw,460px); }
+  dialog::backdrop { background:rgba(10,20,40,.45); }
   .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap; }
-  .btn { padding:10px 16px; border-radius:10px; border:1px solid var(--line); background:var(--card); }
-  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
-  .crow { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); }
-  .crow .nm { flex:1; min-width:0; overflow-wrap:anywhere; }
-  .crow small { color:var(--mute); display:block; }
-  .chips { display:grid; gap:2px; max-height:140px; overflow:auto; border:1px solid var(--line); border-radius:10px; padding:6px 10px; }
-  .chips label { display:flex; gap:8px; align-items:center; margin:0; color:var(--ink); font-size:15px; }
-  .chips input { width:auto; }
-  .chip { color:var(--accent); }
-  .nbody { white-space:pre-wrap; overflow-wrap:anywhere; }
-  h2 { font-size:15px; margin:16px 0 4px; }
-  .form-err { color:var(--warn); font-size:13px; min-height:18px; margin-top:8px; }
+  .err { color:var(--bad); font-size:13px; min-height:18px; margin-top:6px; }
+  .toast { position:fixed; left:50%; bottom:84px; transform:translateX(-50%); background:var(--ink); color:var(--card); padding:10px 16px; border-radius:12px; font-size:14px; z-index:60; box-shadow:0 4px 16px rgba(0,0,0,.2); }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap; }
+  .tabs button { padding:7px 14px; border:1px solid var(--line2); background:var(--card); border-radius:99px; font-size:14px; }
+  .tabs button[aria-selected="true"] { border-color:var(--accent); color:var(--accent); font-weight:600; background:var(--soft); }
+  .fab { position:fixed; right:18px; bottom:84px; width:56px; height:56px; border-radius:50%; border:0; background:var(--accent); color:#fff; font-size:30px; line-height:1; box-shadow:0 4px 14px rgba(37,99,235,.4); z-index:20; }
+  .center { text-align:center; padding:48px 12px; color:var(--mute); }
+  #gbtn { display:flex; justify-content:center; margin:24px 0; }
+  .late { color:var(--bad); font-weight:600; } .todayc { color:var(--accent); font-weight:600; }
+  .toggle { width:50px; height:28px; border-radius:99px; border:0; padding:3px; display:flex; background:var(--line2); flex:none; }
+  .toggle span { width:22px; height:22px; border-radius:99px; background:#fff; display:block; }
+  .toggle[aria-pressed="true"] { background:var(--accent); justify-content:flex-end; }
+  @media (max-width: 860px) {
+    nav.side { position:fixed; bottom:0; left:0; right:0; top:auto; height:auto; flex-direction:row; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); border-right:0; border-top:1px solid var(--line); z-index:30; overflow-x:auto; gap:0; }
+    nav.side .brand, nav.side .grp { display:none; }
+    .nav { flex-direction:column; gap:2px; font-size:11px; padding:6px 2px; min-width:50px; width:auto; flex:1 1 0; white-space:nowrap; align-items:center; }
+    main { padding:16px 14px 110px; }
+    h1 { font-size:22px; }
+    .fab { bottom:92px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <div style="display:flex;align-items:center;gap:10px"><img src="logo.png" alt="LILY" width="44" height="44" style="border-radius:50%;object-fit:cover"><div><h1>LILY · งานของฉัน</h1><div class="who" id="who"></div></div></div>
-    <div><button class="link" id="people" hidden>รายชื่อ</button> <button class="link" id="rcp" hidden>ผู้รับสรุป</button> <button class="link" id="reload" hidden>รีเฟรช</button> <button class="link" id="out" hidden>ออกจากระบบ</button></div>
-  </header>
+<div class="layout">
+  <nav class="side" id="nav" aria-label="เมนูหลัก" hidden>
+    <div class="brand"><img src="logo.png" alt=""><div><b>LILY</b><small>ผู้ช่วยส่วนตัว</small></div></div>
+  </nav>
+  <main>
+    <section id="login" hidden><div class="center"><img src="logo.png" alt="LILY" width="88" height="88" style="border-radius:24px"><h1 style="margin-top:12px">LILY</h1><p>เข้าสู่ระบบด้วยบัญชี Google ที่ได้รับอนุญาต</p><div id="gbtn"></div><p class="muted" id="loginMsg"></p></div></section>
+    <section id="status" class="center" role="status" aria-live="polite">กำลังโหลด…</section>
+    <section id="page" hidden></section>
+  </main>
+</div>
+<button class="fab" id="fab" aria-label="เพิ่ม" hidden>+</button>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <div id="login" hidden>
-    <p class="msg">เข้าสู่ระบบด้วยบัญชี Google ที่ได้รับอนุญาต</p>
-    <div id="gbtn"></div>
-  </div>
-
-  <div id="app" hidden>
-    <div class="tabs" role="tablist">
-      <button class="tab" role="tab" data-tab="open" aria-selected="true">ค้างอยู่ <span id="n-open"></span></button>
-      <button class="tab" role="tab" data-tab="today" aria-selected="false">ถึงกำหนด <span id="n-today"></span></button>
-      <button class="tab" role="tab" data-tab="done" aria-selected="false">เสร็จแล้ว</button>
-      <button class="tab" role="tab" data-tab="notes" aria-selected="false">โน้ต</button>
-    </div>
-    <select id="pfilter" aria-label="กรองตามหมวด" hidden style="margin-bottom:10px"></select>
-    <ul id="list"></ul>
-    <div id="notes" hidden>
-      <input id="nsearch" type="search" placeholder="ค้นโน้ต" maxlength="100" autocomplete="off" style="margin-bottom:10px">
-      <ul id="nlist"></ul>
-    </div>
-    <div class="msg" id="note" role="status" aria-live="polite"></div>
-  </div>
-  <div class="msg" id="status" role="status" aria-live="polite">กำลังโหลด…</div>
-  <div class="foot" id="foot" hidden><button class="link" id="export">ดาวน์โหลดไฟล์สำรองข้อมูล (JSON)</button></div>
-</main>
-<button class="fab" id="add" aria-label="เพิ่มงานใหม่" hidden>+</button>
-
-<dialog id="cdlg">
-  <strong>รายชื่อและกลุ่ม</strong>
-  <div class="meta">ใน LINE พิมพ์ @ชื่อ หรือ @กลุ่ม ตอนนัดเพื่อเชิญทุกคนได้เลย</div>
-  <h2>รายชื่อ</h2>
-  <div id="c-list"></div>
-  <form id="c-form" class="row" style="align-items:flex-end;margin-top:8px">
-    <div><label for="c-name">ชื่อ (ไม่เว้นวรรค)</label><input id="c-name" maxlength="30" autocomplete="off" required></div>
-    <div><label for="c-mail">อีเมล</label><input id="c-mail" type="email" maxlength="120" autocomplete="off" required></div>
-    <button class="btn primary" type="submit">บันทึก</button>
-  </form>
-  <h2>กลุ่ม</h2>
-  <div id="g-list"></div>
-  <form id="g-form" style="margin-top:8px">
-    <label for="g-name" id="g-label">สร้างกลุ่มใหม่ / แก้กลุ่ม</label>
-    <input id="g-name" maxlength="30" placeholder="ชื่อกลุ่ม เช่น ทีมคอนเท้น" autocomplete="off" required>
-    <label>สมาชิก</label>
-    <div class="chips" id="g-chips"></div>
-    <div class="actions"><button class="btn primary" type="submit">บันทึกกลุ่ม</button></div>
-  </form>
-  <div class="form-err" id="c-msg" role="status"></div>
-  <div class="actions"><button type="button" class="btn" id="c-close">ปิด</button></div>
-</dialog>
-
-<dialog id="rdlg">
-  <strong>ผู้รับสรุปเช้า</strong>
-  <div class="meta">ลิลลี่ส่งตัวเลขสรุป 08:30 จ.–ส. ให้แต่ละคนเฉพาะส่วนที่ติ๊กไว้ (ไม่มีชื่อ/เบอร์ลูกค้า) · คนที่เพิ่งแอด LINE OA จะโผล่ในรายการนี้หลังส่งข้อความมา 1 ครั้ง</div>
-  <div id="r-list"></div>
-  <div class="form-err" id="r-msg" role="status"></div>
-  <div class="actions"><button type="button" class="btn" id="r-reload">รีเฟรช</button><button type="button" class="btn" id="r-close">ปิด</button></div>
-</dialog>
-
-<dialog id="ndlg">
-  <form id="nform" method="dialog">
-    <strong id="n-title">โน้ตใหม่</strong>
-    <label for="n-body">ข้อความ</label>
-    <textarea id="n-body" rows="6" maxlength="2000" required style="width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px"></textarea>
-    <label for="n-tag">หมวด (ไม่บังคับ ไม่เว้นวรรค)</label>
-    <input id="n-tag" maxlength="30" list="plist" autocomplete="off">
-    <div class="form-err" id="n-err" role="alert"></div>
-    <div class="actions">
-      <button type="button" class="btn" id="n-del" hidden>ลบ</button>
-      <button type="button" class="btn" id="n-cancel">ยกเลิก</button>
-      <button type="submit" class="btn primary" id="n-save">บันทึก</button>
-    </div>
-  </form>
-</dialog>
-
-<dialog id="dlg">
-  <form id="form" method="dialog">
-    <strong id="dlg-title">งานใหม่</strong>
-    <label for="f-title">ชื่องาน</label>
-    <input id="f-title" maxlength="200" required autocomplete="off">
-    <label for="f-project">หมวด/โปรเจกต์ (ไม่บังคับ)</label>
-    <input id="f-project" maxlength="30" list="plist" placeholder="เช่น บ้านพร้อม" autocomplete="off">
-    <datalist id="plist"></datalist>
-    <div class="row">
-      <div><label for="f-date">วันที่</label><input id="f-date" type="date"></div>
-      <div><label for="f-time">เวลา (ไม่ใส่ = ทั้งวัน)</label><input id="f-time" type="time"></div>
-    </div>
-    <label for="f-repeat">ทำซ้ำ</label>
-    <select id="f-repeat">
-      <option value="">ไม่ซ้ำ</option>
-      <option value="daily">ทุกวัน</option>
-      <option value="weekdays">ทุกวันทำงาน (จ.–ศ.)</option>
-      <option value="weekly">ทุกสัปดาห์</option>
-      <option value="monthly">ทุกเดือน</option>
-    </select>
-    <div class="meta" id="f-note"></div>
-    <div class="form-err" id="f-err" role="alert"></div>
-    <div class="actions">
-      <button type="button" class="btn" id="f-clear" hidden>ล้างกำหนด</button>
-      <button type="button" class="btn" id="f-cancel">ยกเลิก</button>
-      <button type="submit" class="btn primary" id="f-save">บันทึก</button>
-    </div>
-  </form>
-</dialog>
+<dialog id="dlg"><form id="dlgForm" method="dialog"></form></dialog>
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
-// ===== ตั้งค่า 2 ค่านี้ก่อนใช้งาน =====
-const API_BASE = "https://lily.jsuparkit.workers.dev"; // URL ของ Worker (ไม่มี / ท้าย)
+// ===== ค่าตั้ง =====
+const API_BASE = "https://lily.jsuparkit.workers.dev";
 const GOOGLE_CLIENT_ID = "665164861966-to9abp8egheksdm0f8vtk64kp6emcv0r.apps.googleusercontent.com";
-// ====================================
+const DASH_URL = "https://buriram-nayoo-dashboard.jsuparkit.workers.dev";
+// ==================
 
 const $ = (id) => document.getElementById(id);
 const TZ = "Asia/Bangkok";
-const REPEAT_TH = { daily: "ทุกวัน", weekdays: "ทุกวันทำงาน", weekly: "ทุกสัปดาห์" };
-const ERR_TH = {
-  in_the_past: "เวลานั้นผ่านไปแล้ว เลือกวันเวลาใหม่",
-  bad_title: "ชื่องานต้องไม่ว่างและไม่เกิน 200 ตัวอักษร",
-  bad_date: "วันที่ไม่ถูกต้อง",
-  bad_time: "เวลาไม่ถูกต้อง",
-  time_without_date: "ใส่เวลาแล้วต้องเลือกวันที่ด้วย",
-  repeat_needs_date: "งานที่ทำซ้ำต้องเลือกวันที่เริ่ม",
-  bad_repeat: "รูปแบบการทำซ้ำไม่ถูกต้อง",
-  bad_project: "ชื่อหมวดไม่เว้นวรรค ไม่เกิน 30 ตัว และห้ามเป็นตัวเลขล้วน",
-  bad_note_too_long: "โน้ตยาวเกิน 2,000 ตัวอักษร",
-  bad_note_empty: "โน้ตต้องไม่ว่าง",
-  bad_note_full: "โน้ตเต็มแล้ว ลบบางอันก่อน",
-  not_found_or_not_open: "งานนี้ถูกเปลี่ยนสถานะไปแล้ว",
-};
-let idToken = null, data = null, tab = "open", editing = null, pfilter = "", notes = [], editingNote = null;
-
-const ymdBkk = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d); // YYYY-MM-DD
-const fmtDay = (d) => new Intl.DateTimeFormat("th-TH", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" }).format(d);
-const hhmmBkk = (d) => {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).map((x) => [x.type, x.value]));
-  return p.hour + ":" + p.minute;
-};
-
-function repeatText(rule) {
-  if (!rule) return "";
-  if (rule.startsWith("monthly:")) return "ทุกเดือน (วันที่ " + rule.slice(8) + ")";
-  return REPEAT_TH[rule] || "";
-}
-
-function dueInfo(t, status) {
-  if (!t.due_at) return { text: "ไม่มีกำหนด", cls: "" };
-  const d = new Date(t.due_at), now = new Date(data ? data.now : Date.now());
-  const text = fmtDay(d) + (t.timed ? " " + hhmmBkk(d) : "");
-  const dayD = ymdBkk(d), dayN = ymdBkk(now);
-  if (status === "done") return { text, cls: "" };
-  if (dayD < dayN || (dayD === dayN && t.timed && d < now)) return { text: "เลยกำหนด · " + text, cls: "late" };
-  if (dayD === dayN) return { text: "วันนี้" + (t.timed ? " " + hhmmBkk(d) : ""), cls: "today" };
-  return { text, cls: "" };
-}
-
-const isToday = (t) => t.due_at && ymdBkk(new Date(t.due_at)) <= ymdBkk(new Date(data.now));
-
-function render() {
-  const open = data.open, today = open.filter(isToday);
-  $("n-open").textContent = "(" + open.length + ")";
-  $("n-today").textContent = "(" + today.length + ")";
-  const projects = [...new Set([...open, ...data.done].map((t) => t.project).filter(Boolean))].sort();
-  $("plist").replaceChildren(...projects.map((p) => { const o = document.createElement("option"); o.value = p; return o; }));
-  const pf = $("pfilter");
-  if (pfilter && !projects.includes(pfilter)) pfilter = "";
-  pf.replaceChildren(...[["", "ทุกหมวด"], ...projects.map((p) => [p, "#" + p])].map(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; return o; }));
-  pf.value = pfilter;
-  const isNotes = tab === "notes";
-  pf.hidden = isNotes || !projects.length;
-  $("list").hidden = isNotes; $("notes").hidden = !isNotes;
-  if (isNotes) { loadNotes(); $("note").textContent = ""; return; }
-  const base = tab === "open" ? open : tab === "today" ? today : data.done;
-  const rows = pfilter ? base.filter((t) => t.project === pfilter) : base;
-  const ul = $("list");
-  ul.replaceChildren();
-  for (const t of rows) {
-    const li = document.createElement("li");
-    if (tab === "done") li.className = "done";
-    const b = document.createElement("button");
-    b.className = "chk";
-    b.textContent = tab === "done" ? "✓" : "";
-    b.setAttribute("aria-label", (tab === "done" ? "ยกเลิกเสร็จ: " : "ทำเสร็จ: ") + t.title);
-    b.addEventListener("click", () => act(t.id, tab === "done" ? "reopen" : "done", li));
-    const body = document.createElement("div");
-    body.className = "body";
-    const title = document.createElement("div");
-    title.className = "title";
-    title.textContent = t.title; // textContent เท่านั้น ไม่ใช้ innerHTML
-    const meta = document.createElement("div");
-    meta.className = "meta";
-    const di = dueInfo(t, tab === "done" ? "done" : "open");
-    const span = document.createElement("span");
-    span.className = di.cls;
-    span.textContent = di.text;
-    meta.append(span);
-    if (t.repeat) { const r = document.createElement("span"); r.className = "rep"; r.textContent = " · 🔁 " + repeatText(t.repeat); meta.append(r); }
-    if (t.project) { const pj = document.createElement("span"); pj.className = "chip"; pj.textContent = " · #" + t.project; meta.append(pj); }
-    body.append(title, meta);
-    li.append(b, body);
-    if (tab !== "done") {
-      const e = document.createElement("button");
-      e.className = "edit";
-      e.textContent = "แก้ไข";
-      e.setAttribute("aria-label", "แก้ไข: " + t.title);
-      e.addEventListener("click", () => openForm(t));
-      li.append(e);
-    }
-    const id = document.createElement("div");
-    id.className = "id";
-    id.textContent = "#" + t.id;
-    li.append(id);
-    ul.append(li);
+/** สร้าง element: h("div", {class:"x", onclick:fn}, "ข้อความ", child) — ข้อความใส่ด้วย textContent เท่านั้น */
+// ข้าม null/false ในลูกของ element (ใช้ ternary ได้สะดวก)
+for (const fn of ["replaceChildren", "append"]) { const o = Element.prototype[fn]; Element.prototype[fn] = function (...k) { return o.apply(this, k.filter((x) => x !== null && x !== undefined && x !== false)); }; }
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = v;
+    else if (k === "style") el.style.cssText = v;
+    else el.setAttribute(k, v === true ? "" : v);
   }
-  $("note").textContent = rows.length ? "" : (tab === "done" ? "ยังไม่มีงานที่เสร็จ" : "ไม่มีงานค้าง 🎉");
+  for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return el;
+}
+const ICON = {
+  dash: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  plan: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  tasks: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+  habits: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+  mood: '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01"/>',
+  notes: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
+  settings: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+};
+const svg = (k) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("width", "20"); s.setAttribute("height", "20"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "1.8"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round"); s.setAttribute("aria-hidden", "true"); s.innerHTML = ICON[k]; return s; };
+const PAGES = [
+  { id: "dash", label: "แดชบอร์ด", grp: "วันนี้" }, { id: "plan", label: "แผน" }, { id: "tasks", label: "งาน" },
+  { id: "habits", label: "นิสัย", grp: "ตัวเอง" }, { id: "mood", label: "อารมณ์" },
+  { id: "notes", label: "โน้ต", grp: "เก็บ" }, { id: "settings", label: "ตั้งค่า" },
+];
+const TAGS_DEFAULT = ["ออกกำลังกาย", "งานเยอะ", "งานสำเร็จ", "ครอบครัว", "เพื่อน", "นอนดี", "นอนน้อย", "พักผ่อน", "เครียด", "ไม่สบาย"];
+const ENERGY = { 1: "หมดแรง", 2: "ต่ำ", 3: "กลาง ๆ", 4: "ดี", 5: "เต็มที่" };
+const MOOD = { 5: "ดีมาก", 4: "ดี", 3: "เฉย ๆ", 2: "ไม่ค่อยดี", 1: "แย่มาก" };
+const KIND_LABEL = { prod: "Due date การ์ด Production", report: "กำหนดส่งรายงานลูกค้า", contact: "นัดติดต่อครั้งถัดไป", event: "อีเวนต์บริษัท", plan: "งานในแผนงานที่ถูกแท็ก", cal: "นัดในปฏิทินบริษัท" };
+const KIND_SUB = { prod: "เฉพาะการ์ดที่คุณเป็นผู้ร่วมงาน", report: "การ์ดงานขายในขั้นรายงาน", contact: "Developer · Home Builder · Leads ของทั้งทีม", event: "Top deal · Home expo · Celebrate night", plan: "จากระบบแผนงานของ Dashboard", cal: "ตัดซ้ำกับ Google Calendar อัตโนมัติ" };
+const ERR_TH = { in_the_past: "เวลานั้นผ่านไปแล้ว", bad_title: "ชื่องานต้องไม่ว่างและไม่เกิน 200 ตัวอักษร", bad_date: "วันที่ไม่ถูกต้อง", bad_time: "เวลาไม่ถูกต้อง", time_without_date: "ใส่เวลาแล้วต้องเลือกวันที่ด้วย", repeat_needs_date: "งานที่ทำซ้ำต้องเลือกวันที่เริ่ม", bad_project: "ชื่อหมวดไม่เว้นวรรค ไม่เกิน 30 ตัว", bad_note_too_long: "โน้ตยาวเกิน 2,000 ตัวอักษร", bad_note_empty: "โน้ตต้องไม่ว่าง", keyword_taken: "คำเช็กอินนี้มีนิสัยอื่นใช้แล้ว", name: "ใส่ชื่อนิสัย", target: "เป้าต่อสัปดาห์ 1–7 วัน" };
+
+let token = null, page = "dash", me = "";
+const st = { kinds: loadKinds(), srcOn: { g: true, d: true, t: true }, planView: "month", planCursor: null, sel: null, tasksTab: "open", pfilter: "", habitWeek: 0, moodMonth: 0 };
+
+// ---------- วันที่ ----------
+const ymd = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
+const todayStr = () => ymd(new Date());
+const addDays = (s, n) => new Date(Date.parse(s + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const TH_MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const TH_MON_FULL = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+const DOW = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+const thd = (s) => `${Number(s.slice(8, 10))} ${TH_MON[Number(s.slice(5, 7)) - 1]}`;
+const dowOf = (s) => new Date(s + "T00:00:00Z").getUTCDay();
+const timeOf = (s) => (s && s.length > 10 ? s.slice(11, 16) : "");
+const hhmm = (d) => new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+function dueText(t) {
+  if (!t.due_at) return { text: "ไม่มีกำหนด", cls: "" };
+  const d = new Date(t.due_at), day = ymd(d), now = todayStr();
+  const timed = t.timed !== undefined ? t.timed : new Intl.DateTimeFormat("en-GB", { timeZone: TZ, second: "2-digit" }).format(d) !== "59";
+  const tx = `${DOW[dowOf(day)]} ${thd(day)}${timed ? " " + hhmm(d) : ""}`;
+  if (day < now || (day === now && timed && d < new Date())) return { text: "เลยกำหนด · " + tx, cls: "late" };
+  if (day === now) return { text: "วันนี้" + (timed ? " " + hhmm(d) : ""), cls: "todayc" };
+  return { text: tx, cls: "" };
 }
 
-function show(which) {
-  $("login").hidden = which !== "login";
-  $("app").hidden = which !== "app";
-  $("out").hidden = $("reload").hidden = $("people").hidden = $("rcp").hidden = $("foot").hidden = $("add").hidden = which !== "app";
-  $("status").hidden = which !== "status";
-}
-function setStatus(msg, isErr) {
-  show("status");
-  $("status").textContent = msg;
-  $("status").className = "msg" + (isErr ? " err" : "");
-}
-
+// ---------- เรียก API ----------
 async function api(path, method = "GET", body) {
-  const headers = { Authorization: "Bearer " + idToken };
+  const headers = { Authorization: "Bearer " + token };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const res = await fetch(API_BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  let out = null;
-  try { out = await res.json(); } catch {}
+  let out = null; try { out = await res.json(); } catch {}
   if (!res.ok) { const e = new Error((out && out.error) || "http_" + res.status); e.status = res.status; e.missing = out && out.missing; throw e; }
   return out;
 }
-
-function authFailed(e) {
-  if (e.status === 401) { signOut("เซสชันหมดอายุ กำลังเข้าสู่ระบบอีกครั้ง…", true); return true; }
-  if (e.status === 403) { signOut("บัญชีนี้ไม่ได้รับอนุญาต"); return true; }
-  return false;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.tm); toast.tm = setTimeout(() => (t.hidden = true), 2600); }
+function fail(e, fallback) {
+  if (e.status === 401) { signOut("เซสชันหมดอายุ กำลังเข้าสู่ระบบอีกครั้ง…", true); return; }
+  if (e.status === 403) { signOut("บัญชีนี้ไม่ได้รับอนุญาต"); return; }
+  toast(ERR_TH[e.message] || fallback || "ทำรายการไม่สำเร็จ");
 }
+function loadKinds() { try { const v = JSON.parse(localStorage.getItem("lily_kinds") || "null"); if (Array.isArray(v)) return v; } catch {} return Object.keys(KIND_LABEL); }
+const kindsQ = () => "kinds=" + encodeURIComponent(st.kinds.join(","));
 
-async function load(msg) {
-  try {
-    data = await api("/api/tasks");
-    $("who").textContent = data.email + sessNote();
-    show("app");
-    render();
-    if (msg) $("note").textContent = msg;
-  } catch (e) {
-    if (authFailed(e)) return;
-    if (e.message === "not_configured") setStatus("ฝั่งเซิร์ฟเวอร์ยังตั้งค่าไม่ครบ — ขาด: " + ((e.missing && e.missing.join(", ")) || "GOOGLE_CLIENT_ID / ALLOWED_EMAILS / LINE_USER_ID"), true);
-    else setStatus("โหลดไม่สำเร็จ ลองรีเฟรชอีกครั้ง", true);
+// ---------- โครงหน้า ----------
+function renderNav() {
+  const nav = $("nav");
+  [...nav.querySelectorAll(".grp,.nav")].forEach((x) => x.remove());
+  for (const p of PAGES) {
+    if (p.grp) nav.append(h("span", { class: "grp" }, p.grp));
+    nav.append(h("button", { class: "nav", "aria-current": page === p.id ? "page" : null, onclick: () => go(p.id) }, svg(p.id), p.label));
   }
 }
+function go(p) { if (location.hash !== "#" + p) location.hash = p; else route(); }
+function route() {
+  const p = location.hash.replace(/^#/, "");
+  page = PAGES.some((x) => x.id === p) ? p : "dash";
+  renderNav();
+  $("fab").hidden = !["tasks", "notes", "habits"].includes(page);
+  const box = $("page"); box.replaceChildren(h("p", { class: "center" }, "กำลังโหลด…"));
+  ({ dash: pageDash, plan: pagePlan, tasks: pageTasks, habits: pageHabits, mood: pageMood, notes: pageNotes, settings: pageSettings })[page]().catch((e) => { box.replaceChildren(h("p", { class: "center" }, "โหลดไม่สำเร็จ")); fail(e, "โหลดไม่สำเร็จ"); });
+}
+const head = (title, sub, ...right) => h("div", { class: "head" }, h("div", {}, h("h1", {}, title), sub ? h("p", { class: "sub" }, sub) : null), right.length ? h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, ...right) : null);
+const card = (title, sub, ...kids) => h("section", { class: "card" }, h("h2", {}, h("span", {}, title), sub ? h("small", {}, sub) : null), ...kids);
+const srcPill = (src) => (src === "google" ? h("span", { class: "pill p-g" }, "Google") : src === "dashboard" ? h("span", { class: "pill p-d" }, "Dashboard") : h("span", { class: "pill p-t" }, "งาน LILY"));
 
-async function act(id, what, li) {
-  li.classList.add("busy");
-  try {
-    const r = await api("/api/tasks/" + id + "/" + what, "POST");
-    await load(r && r.next ? "สร้างรอบถัดไปแล้ว 🔁 (#" + r.next.id + ")" : "");
-  } catch (e) {
-    li.classList.remove("busy");
-    if (authFailed(e)) return;
-    $("note").textContent = e.status === 404 ? "งานนี้เปลี่ยนสถานะไปแล้ว กำลังรีเฟรช…" : "ทำรายการไม่สำเร็จ";
-    if (e.status === 404) load();
+// ---------- แดชบอร์ด ----------
+async function pageDash() {
+  const d = await api("/api/today?" + kindsQ());
+  const box = $("page");
+  const energyCard = card("LILY แนะนำเช้านี้", thd(d.today),
+    d.advice ? h("p", { class: "advice" }, "💡 " + d.advice) : h("p", { class: "muted" }, "เช้านี้พลังงานเป็นยังไงบ้าง? เลือกแล้วลิลลี่จะแนะนำวันนี้ให้"),
+    h("div", { class: "scale", role: "group", "aria-label": "พลังงานวันนี้", style: "margin-top:10px" }, ...[1, 2, 3, 4, 5].map((v) =>
+      h("button", { type: "button", "aria-pressed": String(d.energy === v), onclick: async (ev) => {
+        ev.currentTarget.parentElement.querySelectorAll("button").forEach((b) => (b.disabled = true));
+        try { await api("/api/wellbeing/energy", "POST", { energy: v }); route(); } catch (e) { fail(e); route(); }
+      } }, `${v} ${ENERGY[v]}`))));
+  const y = d.yesterday;
+  const moodSel = { mood: y.mood, tags: new Set(y.tags) };
+  const tagBox = h("div", { class: "scale", style: "margin-top:8px" });
+  const drawTags = () => tagBox.replaceChildren(...TAGS_DEFAULT.map((t) => h("button", { type: "button", "aria-pressed": String(moodSel.tags.has(t)), onclick: () => { moodSel.tags.has(t) ? moodSel.tags.delete(t) : moodSel.tags.add(t); drawTags(); } }, t)));
+  drawTags();
+  const moodBtns = h("div", { class: "scale", role: "group", "aria-label": "อารมณ์เมื่อวาน" }, ...[5, 4, 3, 2, 1].map((v) => h("button", { type: "button", "aria-pressed": String(moodSel.mood === v), onclick: (ev) => { moodSel.mood = v; ev.currentTarget.parentElement.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String([5, 4, 3, 2, 1][i] === v))); } }, MOOD[v])));
+  const moodCard = card("เมื่อวานรู้สึกยังไง", thd(y.day), moodBtns, h("p", { class: "muted", style: "margin:10px 0 0" }, "อะไรเกิดขึ้นบ้าง (เลือกได้หลายอัน)"), tagBox,
+    h("div", { class: "actions" }, h("button", { class: "btn primary sm", type: "button", onclick: async () => {
+      if (!moodSel.mood) { toast("เลือกอารมณ์ก่อน"); return; }
+      try { await api("/api/wellbeing/day", "POST", { day: y.day, mood: moodSel.mood, tags: [...moodSel.tags] }); toast("บันทึกแล้ว"); } catch (e) { fail(e); }
+    } }, y.mood ? "บันทึกการแก้ไข" : "บันทึก")));
+  const taskList = h("div");
+  for (const t of d.tasks) {
+    const dt = dueText(t);
+    taskList.append(h("div", { class: "row" },
+      h("button", { class: "chk", "aria-label": "ทำเสร็จ: " + t.title, onclick: async (ev) => { ev.currentTarget.disabled = true; try { await api(`/api/tasks/${t.id}/done`, "POST"); toast("เสร็จแล้ว ✅"); route(); } catch (e) { fail(e); } } }),
+      h("div", { class: "grow" }, t.title, h("div", { class: "muted" }, h("span", { class: dt.cls }, dt.text), t.project ? " · #" + t.project : ""))));
   }
+  if (!d.tasks.length) taskList.append(h("p", { class: "muted" }, "ไม่มีงานครบกำหนดวันนี้ 🎉"));
+  const agenda = h("div");
+  for (const i of d.agenda) agenda.append(h("div", { class: "row" }, h("span", { style: "width:52px;font-size:13px;font-weight:600;color:var(--mute)" }, i.allDay ? "ทั้งวัน" : timeOf(i.start)),
+    h("div", { class: "grow" }, i.href ? h("a", { href: i.href, target: "_blank", rel: "noopener" }, i.title) : i.title, i.sub ? h("div", { class: "muted" }, i.sub) : null), srcPill(i.src)));
+  if (!d.agenda.length) agenda.append(h("p", { class: "muted" }, "ไม่มีนัดวันนี้"));
+  const habits = h("div");
+  for (const x of d.habits) habits.append(h("div", { class: "row" },
+    h("button", { class: "chk" + (x.today ? " on" : ""), "aria-pressed": String(x.today), "aria-label": `${x.name} วันนี้`, onclick: async () => { try { await api("/api/habits/check", "POST", { habit_id: x.id, day: d.today, done: !x.today }); route(); } catch (e) { fail(e); } } }, x.today ? "✓" : ""),
+    h("div", { class: "grow" }, x.name, h("div", { class: "muted" }, `สัปดาห์นี้ ${x.week}/${x.target} · LINE: “${x.keyword}”`))));
+  if (!d.habits.length) habits.append(h("p", { class: "muted" }, "ยังไม่มีนิสัยที่ติดตาม — ", h("a", { href: "#habits" }, "เพิ่มนิสัย")));
+  const db = d.dashboard;
+  const dash = card("จาก Dashboard", "อ่านอย่างเดียว",
+    h("div", { class: "row" }, h("span", { class: "grow" }, "Leads เลยกำหนดติดตาม (ทั้งทีม)"), h("b", {}, String(db.overdueLeads))),
+    h("div", { class: "row" }, h("span", { class: "grow" }, "งานของฉันที่ครบกำหนดวันนี้"), h("b", {}, String(db.due))),
+    ...db.items.map((i) => h("div", { class: "row" }, h("a", { class: "grow", href: i.href, target: "_blank", rel: "noopener" }, i.title), h("span", { class: "muted" }, i.sub || ""))),
+    d.sources.dashboardError ? h("p", { class: "err" }, "อ่าน Dashboard ไม่ได้: " + d.sources.dashboardError) : null);
+  box.replaceChildren(head("สวัสดีจ้า", `${DOW[dowOf(d.today)]} ${thd(d.today)} ${Number(d.today.slice(0, 4)) + 543}`),
+    h("div", { class: "grid" }, energyCard, moodCard, card("งานวันนี้", `${d.tasks.length} งาน`, taskList), card("นัดและงานจากแหล่งอื่น", "Google · Dashboard", agenda), card("นิสัยวันนี้", "", habits), dash));
 }
 
-// ----- ฟอร์มเพิ่ม/แก้ไข -----
-function openForm(t) {
-  editing = t || null;
-  $("dlg-title").textContent = t ? "แก้ไขงาน #" + t.id : "งานใหม่";
-  $("f-title").value = t ? t.title : "";
-  $("f-project").value = t && t.project ? t.project : "";
+// ---------- แผน (ปฏิทินรวม) ----------
+async function pagePlan() {
+  const today = todayStr();
+  if (!st.planCursor) st.planCursor = today;
+  let from, to, cells = [];
+  if (st.planView === "month") {
+    const first = st.planCursor.slice(0, 8) + "01"; from = addDays(first, -dowOf(first));
+    const lastDay = new Date(Date.UTC(Number(first.slice(0, 4)), Number(first.slice(5, 7)), 0)).toISOString().slice(0, 10);
+    to = addDays(lastDay, 6 - dowOf(lastDay));
+    for (let x = from; x <= to; x = addDays(x, 1)) cells.push(x);
+  } else { from = addDays(st.planCursor, -dowOf(st.planCursor)); to = addDays(from, 6); for (let x = from; x <= to; x = addDays(x, 1)) cells.push(x); }
+  const f = await api(`/api/plan?from=${from}&to=${to}&${kindsQ()}`);
+  const cls = (i) => (i.src === "google" ? "g" : i.src === "dashboard" ? "d" : "t");
+  const items = f.items.filter((i) => st.srcOn[cls(i)]);
+  const onDay = (x) => items.filter((i) => i.start.slice(0, 10) <= x && (i.end || i.start).slice(0, 10) >= x).sort((a, b) => (a.allDay === b.allDay ? a.start.localeCompare(b.start) : a.allDay ? -1 : 1));
+  const detail = h("div");
+  const pick = (i) => { st.sel = i.id; drawDetail(i); };
+  function drawDetail(i) {
+    if (!i) { detail.replaceChildren(h("p", { class: "muted" }, "กดรายการในปฏิทินเพื่อดูรายละเอียด")); return; }
+    const when = (i.allDay ? (i.end && i.end !== i.start ? `${thd(i.start)} – ${thd(i.end)}` : thd(i.start.slice(0, 10)) + " · ทั้งวัน") : `${thd(i.start.slice(0, 10))} ${timeOf(i.start)}${i.end ? "–" + timeOf(i.end) : ""}`);
+    const acts = [];
+    if (i.src === "lily" && !i.done) acts.push(h("button", { class: "btn primary sm", onclick: async () => { try { await api(`/api/tasks/${i.task_id}/done`, "POST"); toast("เสร็จแล้ว ✅"); route(); } catch (e) { fail(e); } } }, "ทำเครื่องหมายว่าเสร็จ"));
+    if (i.href) acts.push(h("a", { class: "btn primary sm", href: i.href, target: "_blank", rel: "noopener", style: "display:inline-flex;align-items:center" }, "เปิดใน Dashboard"));
+    detail.replaceChildren(h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, srcPill(i.src), i.done ? h("span", { class: "pill p-ok" }, "เสร็จแล้ว") : null),
+      h("p", { style: "font-size:16px;font-weight:600;margin:8px 0 2px" }, i.title), h("p", { class: "muted", style: "margin:0" }, when), i.sub ? h("p", { class: "muted", style: "margin:4px 0 0" }, i.sub) : null,
+      h("div", { class: "actions", style: "justify-content:flex-start" }, ...acts),
+      h("p", { class: "muted", style: "font-size:12.5px" }, i.src === "google" ? "แก้นัดใน Google หรือสั่งลิลลี่ทาง LINE" : i.src === "dashboard" ? "แก้ที่ Dashboard เท่านั้น" : "แก้ได้ที่หน้า งาน หรือใน LINE"));
+  }
+  drawDetail(items.find((i) => i.id === st.sel));
+  const chip = (i) => h("button", { class: `ev ${cls(i)}${i.done ? " done" : ""}`, title: i.title, onclick: () => pick(i) }, (i.allDay ? "" : timeOf(i.start) + " ") + i.title);
+  let body;
+  if (st.planView === "month") {
+    const month = st.planCursor.slice(0, 7);
+    body = h("div", { class: "scroll" }, h("div", { class: "cal" }, ...DOW.map((x) => h("div", { class: "dow" }, x)), ...cells.map((x) => {
+      const list = onDay(x);
+      return h("div", { class: (x.slice(0, 7) !== month ? "out " : "") + (x === today ? "today" : "") }, h("span", { class: "num" }, String(Number(x.slice(8)))), ...list.slice(0, 3).map(chip), list.length > 3 ? h("span", { class: "muted", style: "font-size:11.5px" }, `+${list.length - 3} รายการ`) : null);
+    })));
+  } else {
+    body = h("div", { class: "scroll" }, h("div", { class: "week" }, ...cells.map((x) => h("div", { style: "display:flex;flex-direction:column;gap:6px;min-height:340px" },
+      h("div", { class: "dh" + (x === today ? " today" : "") }, DOW[dowOf(x)], h("b", {}, String(Number(x.slice(8))))), ...onDay(x).map((i) => { const c = chip(i); c.style.whiteSpace = "normal"; c.style.padding = "6px 8px"; return c; })))));
+  }
+  const title = st.planView === "month" ? `${TH_MON_FULL[Number(st.planCursor.slice(5, 7)) - 1]} ${Number(st.planCursor.slice(0, 4)) + 543}` : `${thd(from)} – ${thd(to)}`;
+  const move = (n) => { st.planCursor = st.planView === "month" ? (() => { const d = new Date(st.planCursor.slice(0, 8) + "01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); })() : addDays(st.planCursor, 7 * n); route(); };
+  const count = (k) => f.items.filter((i) => cls(i) === k).length;
+  const chips = h("div", { class: "chips", role: "group", "aria-label": "กรองตามแหล่ง" }, h("span", { class: "muted" }, "แสดง:"),
+    ...[["g", "Google"], ["d", "Dashboard"], ["t", "งาน LILY"]].map(([k, l]) => h("button", { class: k, "aria-pressed": String(st.srcOn[k]), onclick: () => { st.srcOn[k] = !st.srcOn[k]; route(); } }, `${l} · ${count(k)}`)));
+  const warn = [!f.sources.google ? (f.sources.googleError ? "ดึง Google Calendar ไม่ได้ตอนนี้" : "ยังไม่ได้เชื่อม Google Calendar") : "", f.sources.dashboardError ? "อ่าน Dashboard ไม่ได้: " + f.sources.dashboardError : ""].filter(Boolean);
+  $("page").replaceChildren(head("แผน", "ปฏิทินรวม Google Calendar + Buriram Dashboard + งาน LILY",
+      h("div", { class: "seg", role: "group", "aria-label": "มุมมอง" }, ...[["week", "สัปดาห์"], ["month", "เดือน"]].map(([v, l]) => h("button", { "aria-pressed": String(st.planView === v), onclick: () => { st.planView = v; route(); } }, l)))),
+    h("div", { class: "split" }, h("section", { class: "card main" },
+      h("div", { style: "display:flex;align-items:center;gap:8px;flex-wrap:wrap" }, h("button", { class: "btn sm", "aria-label": "ก่อนหน้า", onclick: () => move(-1) }, "‹"), h("button", { class: "btn sm", "aria-label": "ถัดไป", onclick: () => move(1) }, "›"),
+        h("b", { style: "font-size:18px" }, title), h("button", { class: "btn sm", onclick: () => { st.planCursor = today; route(); } }, "วันนี้")),
+      chips, ...warn.map((w) => h("p", { class: "err" }, w)), body),
+      h("div", { class: "aside" }, card("รายละเอียด", "", detail),
+        h("section", { class: "card", style: "background:var(--ink);color:var(--card)" }, h("b", {}, "ดึงข้อมูลยังไง"), h("p", { style: "margin:6px 0 0;font-size:13.5px;line-height:1.7" }, "Google → ปฏิทินของคุณ", h("br"), "Dashboard → อ่านสดจาก D1 (เลือกชนิดที่ ตั้งค่า)", h("br"), "งาน LILY → งานในลิลลี่", h("br"), "แก้ข้อมูลที่ต้นทางเท่านั้น หน้านี้ใช้ดูรวม")))));
+}
+
+// ---------- งาน ----------
+let taskData = null;
+async function pageTasks() {
+  taskData = await api("/api/tasks");
+  me = taskData.email;
+  const open = taskData.open, today = todayStr(), isDue = (t) => t.due_at && ymd(new Date(t.due_at)) <= today;
+  const projects = [...new Set([...open, ...taskData.done].map((t) => t.project).filter(Boolean))].sort();
+  if (st.pfilter && !projects.includes(st.pfilter)) st.pfilter = "";
+  const base = st.tasksTab === "open" ? open : st.tasksTab === "today" ? open.filter(isDue) : taskData.done;
+  const rows = st.pfilter ? base.filter((t) => t.project === st.pfilter) : base;
+  const list = h("div");
+  for (const t of rows) {
+    const dt = st.tasksTab === "done" ? { text: t.due_at ? thd(ymd(new Date(t.due_at))) : "", cls: "" } : dueText(t);
+    list.append(h("div", { class: "row" },
+      h("button", { class: "chk" + (st.tasksTab === "done" ? " on" : ""), "aria-label": (st.tasksTab === "done" ? "ยกเลิกเสร็จ: " : "ทำเสร็จ: ") + t.title, onclick: async (ev) => {
+        ev.currentTarget.disabled = true;
+        try { const r = await api(`/api/tasks/${t.id}/${st.tasksTab === "done" ? "reopen" : "done"}`, "POST"); toast(r && r.next ? `สร้างรอบถัดไปแล้ว 🔁 (#${r.next.id})` : "บันทึกแล้ว"); route(); } catch (e) { fail(e); route(); }
+      } }, st.tasksTab === "done" ? "✓" : ""),
+      h("div", { class: "grow" }, h("span", { style: st.tasksTab === "done" ? "text-decoration:line-through;color:var(--mute)" : "" }, t.title),
+        h("div", { class: "muted" }, h("span", { class: dt.cls }, dt.text), t.repeat ? " · 🔁" : "", t.project ? " · #" + t.project : "")),
+      st.tasksTab !== "done" ? h("button", { class: "btn sm", onclick: () => taskForm(t, projects) }, "แก้ไข") : null,
+      h("span", { class: "muted", style: "font-size:12px" }, "#" + t.id)));
+  }
+  if (!rows.length) list.append(h("p", { class: "center" }, st.tasksTab === "done" ? "ยังไม่มีงานที่เสร็จ" : "ไม่มีงานค้าง 🎉"));
+  const tabs = h("div", { class: "tabs", role: "tablist" }, ...[["open", `ค้างอยู่ (${open.length})`], ["today", `ถึงกำหนด (${open.filter(isDue).length})`], ["done", "เสร็จแล้ว"]].map(([k, l]) =>
+    h("button", { role: "tab", "aria-selected": String(st.tasksTab === k), onclick: () => { st.tasksTab = k; route(); } }, l)));
+  const pf = projects.length ? h("select", { class: "i", style: "max-width:220px", "aria-label": "กรองตามหมวด", onchange: (e) => { st.pfilter = e.target.value; route(); } },
+    h("option", { value: "" }, "ทุกหมวด"), ...projects.map((p) => h("option", { value: p, selected: st.pfilter === p }, "#" + p))) : null;
+  const quick = h("form", { style: "display:flex;gap:8px;margin-bottom:12px", onsubmit: async (e) => {
+    e.preventDefault(); const inp = e.target.querySelector("input"), v = inp.value.trim(); if (!v) return;
+    try { await api("/api/tasks", "POST", { title: v, due_date: null, due_time: null }); inp.value = ""; toast("เพิ่มงานแล้ว ✅"); route(); } catch (er) { fail(er); }
+  } }, h("input", { class: "i", placeholder: "พิมพ์งานด่วน แล้วกด Enter", maxlength: "200", "aria-label": "เพิ่มงานด่วน" }), h("button", { class: "btn primary" }, "เพิ่ม"));
+  // งานจาก Dashboard (อ่านอย่างเดียว) — 14 วันข้างหน้า
+  let dashBox = null;
+  try {
+    const f = await api(`/api/plan?from=${addDays(today, -14)}&to=${addDays(today, 14)}&kinds=plan,prod,report`);
+    const mine = f.items.filter((i) => i.src === "dashboard" && !i.done && !i.id.startsWith("phase:"));
+    dashBox = card("จาก Dashboard", "งานแผนงานและการ์ดที่ถูกแท็ก · อ่านอย่างเดียว",
+      ...mine.map((i) => h("div", { class: "row" }, h("div", { class: "grow" }, h("a", { href: i.href, target: "_blank", rel: "noopener" }, i.title), h("div", { class: "muted" }, `${thd(i.start.slice(0, 10))}${i.sub ? " · " + i.sub : ""}`)), i.start < today ? h("span", { class: "pill p-bad" }, "เลยกำหนด") : null)),
+      mine.length ? null : h("p", { class: "muted" }, "ไม่มีงานจาก Dashboard ช่วงนี้"));
+  } catch {}
+  $("page").replaceChildren(head("งาน", "งานส่วนตัว · พิมพ์ใน LINE ได้เหมือนเดิม", pf),
+    h("div", { class: "split" }, h("section", { class: "card main" }, quick, tabs, list), h("div", { class: "aside" }, dashBox)));
+  $("fab").onclick = () => taskForm(null, projects);
+}
+function taskForm(t, projects) {
+  const f = $("dlgForm");
   let d = "", tm = "";
-  if (t && t.due_at) { const dt = new Date(t.due_at); d = ymdBkk(dt); tm = t.timed ? hhmmBkk(dt) : ""; }
-  $("f-date").value = d; $("f-time").value = tm;
-  $("dlg").dataset.d = d; $("dlg").dataset.t = tm;
-  $("f-repeat").value = "";
-  $("f-repeat").disabled = !!t;
-  $("f-note").textContent = t ? (t.repeat ? "ทำซ้ำ: " + repeatText(t.repeat) + " (เปลี่ยนรูปแบบซ้ำใน LINE หรือสร้างงานใหม่)" : "") : "";
-  $("f-clear").hidden = !t;
-  $("f-err").textContent = "";
-  $("f-save").disabled = false;
-  $("dlg").showModal();
-  $("f-title").focus();
+  if (t && t.due_at) { const dt = new Date(t.due_at); d = ymd(dt); tm = t.timed ? hhmm(dt) : ""; }
+  const err = h("div", { class: "err", role: "alert" });
+  const title = h("input", { class: "i", maxlength: "200", required: true, value: t ? t.title : "", id: "tf-title" });
+  const proj = h("input", { class: "i", maxlength: "30", list: "plist", value: t && t.project ? t.project : "", placeholder: "เช่น บ้านพร้อม", id: "tf-proj" });
+  const date = h("input", { class: "i", type: "date", value: d, id: "tf-date" }), time = h("input", { class: "i", type: "time", value: tm, id: "tf-time" });
+  const rep = h("select", { class: "i", disabled: !!t, id: "tf-rep" }, ...[["", "ไม่ซ้ำ"], ["daily", "ทุกวัน"], ["weekdays", "ทุกวันทำงาน (จ.–ศ.)"], ["weekly", "ทุกสัปดาห์"], ["monthly", "ทุกเดือน"]].map(([v, l]) => h("option", { value: v }, l)));
+  f.replaceChildren(h("strong", {}, t ? `แก้ไขงาน #${t.id}` : "งานใหม่"),
+    h("label", { class: "f", for: "tf-title" }, "ชื่องาน"), title, h("label", { class: "f", for: "tf-proj" }, "หมวด (ไม่บังคับ)"), proj, h("datalist", { id: "plist" }, ...projects.map((p) => h("option", { value: p }))),
+    h("div", { style: "display:flex;gap:8px" }, h("div", { style: "flex:1" }, h("label", { class: "f", for: "tf-date" }, "วันที่"), date), h("div", { style: "flex:1" }, h("label", { class: "f", for: "tf-time" }, "เวลา (ไม่ใส่ = ทั้งวัน)"), time)),
+    h("label", { class: "f", for: "tf-rep" }, "ทำซ้ำ"), rep, err,
+    h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ยกเลิก"), h("button", { class: "btn primary", type: "submit" }, "บันทึก")));
+  f.onsubmit = async (e) => {
+    e.preventDefault(); err.textContent = "";
+    const v = title.value.trim(); if (!v) { err.textContent = ERR_TH.bad_title; return; }
+    try {
+      if (!t) {
+        const body = { title: v, due_date: date.value || null, due_time: time.value || null };
+        if (proj.value.trim()) body.project = proj.value.trim().replace(/^#/, "");
+        if (rep.value) body.repeat = rep.value;
+        await api("/api/tasks", "POST", body);
+      } else {
+        const body = {};
+        if (v !== t.title) body.title = v;
+        const pj = proj.value.trim().replace(/^#/, ""); if (pj !== (t.project || "")) body.project = pj || null;
+        if (date.value !== d || time.value !== tm) { body.due_date = date.value || null; body.due_time = time.value || null; }
+        if (Object.keys(body).length) await api(`/api/tasks/${t.id}/update`, "POST", body);
+      }
+      $("dlg").close(); toast("บันทึกแล้ว ✅"); route();
+    } catch (er) { if (er.status === 401 || er.status === 403) { $("dlg").close(); fail(er); } else err.textContent = ERR_TH[er.message] || "บันทึกไม่สำเร็จ"; }
+  };
+  $("dlg").showModal(); title.focus();
 }
 
-$("add").addEventListener("click", () => (tab === "notes" ? openNote(null) : openForm(null)));
-$("f-cancel").addEventListener("click", () => $("dlg").close());
-$("f-clear").addEventListener("click", () => { $("f-date").value = ""; $("f-time").value = ""; });
-$("form").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  $("f-err").textContent = "";
-  const title = $("f-title").value.trim();
-  const date = $("f-date").value, time = $("f-time").value;
-  if (!title) { $("f-err").textContent = ERR_TH.bad_title; return; }
-  $("f-save").disabled = true;
-  try {
-    let msg = "";
-    if (!editing) {
-      const body = { title, due_date: date || null, due_time: time || null };
-      if ($("f-project").value.trim()) body.project = $("f-project").value.trim().replace(/^#/, "");
-      if ($("f-repeat").value) body.repeat = $("f-repeat").value;
-      const r = await api("/api/tasks", "POST", body);
-      msg = body.repeat && r && r.repeat_saved === false ? "เพิ่มงานแล้ว แต่ตั้งซ้ำไม่สำเร็จ (ยังไม่ได้สร้างตารางงานซ้ำ)" : "เพิ่มงานแล้ว ✅";
-    } else {
-      const body = {};
-      if (title !== editing.title) body.title = title;
-      const pj = $("f-project").value.trim().replace(/^#/, "");
-      if (pj !== (editing.project || "")) body.project = pj || null;
-      if (date !== $("dlg").dataset.d || time !== $("dlg").dataset.t) { body.due_date = date || null; body.due_time = time || null; }
-      if (Object.keys(body).length) await api("/api/tasks/" + editing.id + "/update", "POST", body);
-      msg = Object.keys(body).length ? "บันทึกแล้ว ✅" : "";
-    }
-    $("dlg").close();
-    await load(msg);
-  } catch (e) {
-    $("f-save").disabled = false;
-    if (e.status === 401 || e.status === 403) { $("dlg").close(); authFailed(e); return; }
-    $("f-err").textContent = ERR_TH[e.message] || "บันทึกไม่สำเร็จ ลองอีกครั้ง";
+// ---------- นิสัย ----------
+async function pageHabits() {
+  const today = todayStr(), mon = addDays(today, -((dowOf(today) + 6) % 7) + 7 * st.habitWeek), days = [...Array(7)].map((_, i) => addDays(mon, i));
+  const w = await api(`/api/wellbeing?from=${days[0]}&to=${days[6]}`);
+  const done = new Set(w.checks.map((c) => `${c.habit_id}|${c.day}`));
+  const active = w.habits.filter((x) => x.active), off = w.habits.filter((x) => !x.active);
+  const grid = h("div", { class: "hgrid" }, h("span", {}), ...days.map((x) => h("span", { class: "hd" + (x === today ? " today" : "") }, DOW[dowOf(x)], h("br"), String(Number(x.slice(8))))), h("span", { class: "hd" }, "สัปดาห์"));
+  for (const x of active) {
+    const n = days.filter((d) => done.has(`${x.id}|${d}`)).length;
+    grid.append(h("button", { class: "btn sm", style: "justify-content:flex-start;text-align:left;border:0;background:none;padding:0", onclick: () => habitForm(x) }, h("span", {}, h("b", {}, x.name), h("br"), h("small", { class: "muted" }, `LINE: “${x.keyword}”`))),
+      ...days.map((d) => { const on = done.has(`${x.id}|${d}`); return h("button", { class: "cell" + (on ? " on" : ""), disabled: d > today, "aria-pressed": String(on), "aria-label": `${x.name} ${thd(d)}`, onclick: async () => { try { await api("/api/habits/check", "POST", { habit_id: x.id, day: d, done: !on }); route(); } catch (e) { fail(e); } } }); }),
+      h("span", { class: "pill " + (n >= x.target_per_week ? "p-ok" : "p-warn"), style: "justify-self:center" }, `${n}/${x.target_per_week}`));
   }
-});
+  $("page").replaceChildren(head("นิสัย", "ติ๊กในตาราง หรือพิมพ์คำเช็กอินใน LINE (เช่น “วิ่งแล้ว”)",
+      h("button", { class: "btn sm", "aria-label": "สัปดาห์ก่อน", onclick: () => { st.habitWeek--; route(); } }, "‹"), h("b", {}, `${thd(days[0])} – ${thd(days[6])}`),
+      h("button", { class: "btn sm", "aria-label": "สัปดาห์ถัดไป", disabled: st.habitWeek >= 0, onclick: () => { st.habitWeek++; route(); } }, "›"), h("button", { class: "btn primary sm", onclick: () => habitForm(null) }, "+ เพิ่มนิสัย")),
+    h("section", { class: "card" }, active.length ? h("div", { class: "scroll" }, grid) : h("p", { class: "center" }, "ยังไม่มีนิสัย — กด “+ เพิ่มนิสัย” หรือพิมพ์ “เพิ่มนิสัย วิ่ง” ใน LINE")),
+    off.length ? card("ที่ปิดไว้", "", ...off.map((x) => h("div", { class: "row" }, h("span", { class: "grow" }, x.name), h("button", { class: "btn sm", onclick: () => habitForm(x) }, "แก้ไข")))) : null);
+  $("fab").onclick = () => habitForm(null);
+}
+function habitForm(x) {
+  const f = $("dlgForm"), err = h("div", { class: "err", role: "alert" });
+  const name = h("input", { class: "i", id: "hf-n", maxlength: "40", required: true, value: x ? x.name : "" });
+  const kw = h("input", { class: "i", id: "hf-k", maxlength: "40", value: x ? x.keyword : "", placeholder: "เว้นว่าง = ชื่อ + “แล้ว”" });
+  const tg = h("select", { class: "i", id: "hf-t" }, ...[1, 2, 3, 4, 5, 6, 7].map((n) => h("option", { value: n, selected: (x ? x.target_per_week : 7) === n }, `${n} วัน/สัปดาห์`)));
+  const act = h("label", { style: "display:flex;gap:8px;align-items:center;margin-top:10px" }, h("input", { type: "checkbox", id: "hf-a", checked: x ? !!x.active : true }), "ติดตามอยู่");
+  f.replaceChildren(h("strong", {}, x ? "แก้นิสัย" : "นิสัยใหม่"), h("label", { class: "f", for: "hf-n" }, "ชื่อ"), name, h("label", { class: "f", for: "hf-k" }, "คำเช็กอินใน LINE"), kw,
+    h("label", { class: "f", for: "hf-t" }, "เป้า"), tg, x ? act : null, err,
+    h("div", { class: "actions" }, x ? h("button", { class: "btn", type: "button", onclick: async () => { if (!confirm(`ลบนิสัย “${x.name}” และประวัติทั้งหมด?`)) return; try { await api("/api/habits/delete", "POST", { id: x.id }); $("dlg").close(); route(); } catch (e) { fail(e); } } }, "ลบ") : null,
+      h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ยกเลิก"), h("button", { class: "btn primary", type: "submit" }, "บันทึก")));
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    try { await api("/api/habits", "POST", { id: x ? x.id : undefined, name: name.value, keyword: kw.value, target_per_week: Number(tg.value), active: x ? $("hf-a").checked : true }); $("dlg").close(); toast("บันทึกแล้ว"); route(); }
+    catch (er) { err.textContent = ERR_TH[er.message] || "บันทึกไม่สำเร็จ"; }
+  };
+  $("dlg").showModal(); name.focus();
+}
 
-// ----- ไฟล์สำรอง -----
-$("export").addEventListener("click", async () => {
+// ---------- อารมณ์ & พลังงาน ----------
+async function pageMood() {
+  const today = todayStr(), cur = new Date(today.slice(0, 8) + "01T00:00:00Z"); cur.setUTCMonth(cur.getUTCMonth() + st.moodMonth);
+  const first = cur.toISOString().slice(0, 10), last = new Date(Date.UTC(cur.getUTCFullYear(), cur.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+  const w = await api(`/api/wellbeing?from=${first}&to=${last}`);
+  const by = new Map(w.days.map((d) => [d.day, d])), days = []; for (let x = first; x <= last; x = addDays(x, 1)) days.push(x);
+  const tags = w.tags || TAGS_DEFAULT;
+  const logged = w.days.filter((d) => d.mood), avg = (k) => { const v = w.days.filter((d) => d[k]); return v.length ? (v.reduce((s, d) => s + d[k], 0) / v.length).toFixed(1) : "—"; };
+  const tagCount = new Map(); for (const d of w.days) for (const t of d.tags) tagCount.set(t, (tagCount.get(t) || 0) + 1);
+  const top = [...tagCount.entries()].sort((a, b) => b[1] - a[1]);
+  const gridOf = (k) => h("div", { class: "mgrid" }, ...days.map((x) => { const v = by.get(x)?.[k]; return h("button", { class: v ? "m" + v : "", disabled: x > today, title: `${thd(x)}${v ? " · " + (k === "mood" ? MOOD[v] : ENERGY[v]) : ""}`, onclick: () => dayForm(x, by.get(x), tags), style: x === today ? "outline:2px solid var(--accent);outline-offset:1px" : "" }, String(Number(x.slice(8)))); }));
+  const tagRows = top.map(([t, n]) => {
+    const ds = w.days.filter((d) => d.tags.includes(t) && d.mood);
+    return h("div", { class: "row" }, h("span", { style: "width:110px" }, t), h("div", { class: "grow", style: "display:flex;gap:3px;flex-wrap:wrap" }, ...ds.map((d) => h("span", { class: "m" + d.mood, title: thd(d.day), style: "width:22px;height:18px;border-radius:5px;display:inline-block" }))), h("b", {}, `${n} วัน`));
+  });
+  $("page").replaceChildren(head("อารมณ์ & พลังงาน", "ถามในสรุปเช้า LINE ทุกวัน · กดวันในตารางเพื่อบันทึก/แก้ย้อนหลัง",
+      h("button", { class: "btn sm", "aria-label": "เดือนก่อน", onclick: () => { st.moodMonth--; route(); } }, "‹"), h("b", {}, `${TH_MON_FULL[cur.getUTCMonth()]} ${cur.getUTCFullYear() + 543}`),
+      h("button", { class: "btn sm", "aria-label": "เดือนถัดไป", disabled: st.moodMonth >= 0, onclick: () => { st.moodMonth++; route(); } }, "›")),
+    h("div", { class: "stat" }, h("div", { class: "card" }, h("span", { class: "muted" }, "บันทึกแล้ว"), h("b", {}, `${logged.length} / ${days.length} วัน`)),
+      h("div", { class: "card" }, h("span", { class: "muted" }, "อารมณ์เฉลี่ย"), h("b", {}, avg("mood"))), h("div", { class: "card" }, h("span", { class: "muted" }, "พลังงานเฉลี่ย"), h("b", {}, avg("energy"))),
+      h("div", { class: "card" }, h("span", { class: "muted" }, "แท็กบ่อยสุด"), h("b", { style: "font-size:18px" }, top[0] ? `${top[0][0]} ×${top[0][1]}` : "—"))),
+    h("div", { class: "grid" }, card("อารมณ์รายวัน", "สีเขียว = ดี · แดง = แย่", gridOf("mood")), card("พลังงานรายวัน", "1 หมดแรง – 5 เต็มที่", gridOf("energy"))),
+    h("div", { style: "height:16px" }), card("อะไรเกิดขึ้นบ้าง", "1 ช่อง = 1 วัน สีบอกว่าวันนั้นรู้สึกยังไง", ...(tagRows.length ? tagRows : [h("p", { class: "muted" }, "ยังไม่มีแท็กในเดือนนี้")])));
+}
+function dayForm(day, cur, tags) {
+  const f = $("dlgForm"), sel = { energy: cur?.energy ?? null, mood: cur?.mood ?? null, tags: new Set(cur?.tags || []) }, err = h("div", { class: "err" });
+  const scale = (k, labels, order) => h("div", { class: "scale", role: "group", "aria-label": k === "mood" ? "อารมณ์" : "พลังงาน" }, ...order.map((v) => h("button", { type: "button", "aria-pressed": String(sel[k] === v), onclick: (ev) => { sel[k] = sel[k] === v ? null : v; ev.currentTarget.parentElement.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(order[i] === sel[k]))); } }, labels[v])));
+  const tagBox = h("div", { class: "scale" }); const drawT = () => tagBox.replaceChildren(...tags.map((t) => h("button", { type: "button", "aria-pressed": String(sel.tags.has(t)), onclick: () => { sel.tags.has(t) ? sel.tags.delete(t) : sel.tags.add(t); drawT(); } }, t))); drawT();
+  const note = h("textarea", { class: "i", rows: "3", maxlength: "500", id: "df-note" }); note.value = cur?.note || "";
+  f.replaceChildren(h("strong", {}, `บันทึก ${DOW[dowOf(day)]} ${thd(day)}`), h("label", { class: "f" }, "อารมณ์"), scale("mood", MOOD, [5, 4, 3, 2, 1]), h("label", { class: "f" }, "พลังงานตอนเช้า"), scale("energy", ENERGY, [1, 2, 3, 4, 5]),
+    h("label", { class: "f" }, "แท็ก"), tagBox, h("label", { class: "f", for: "df-note" }, "โน้ต"), note,
+    cur?.advice ? h("p", { class: "advice", style: "margin-top:10px;font-size:13.5px" }, "💡 " + cur.advice) : null, err,
+    h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ยกเลิก"), h("button", { class: "btn primary", type: "submit" }, "บันทึก")));
+  f.onsubmit = async (e) => { e.preventDefault(); try { await api("/api/wellbeing/day", "POST", { day, mood: sel.mood, energy: sel.energy, tags: [...sel.tags], note: note.value }); $("dlg").close(); toast("บันทึกแล้ว"); route(); } catch (er) { err.textContent = "บันทึกไม่สำเร็จ"; } };
+  $("dlg").showModal();
+}
+
+// ---------- โน้ต ----------
+async function pageNotes() {
+  const q = st.noteQ || "";
+  let notes = [];
+  try { notes = (await api("/api/notes" + (q ? "?q=" + encodeURIComponent(q) : ""))).notes || []; } catch (e) { if (e.message !== "no_tables") throw e; }
+  const search = h("input", { class: "i", type: "search", placeholder: "ค้นโน้ต", maxlength: "100", value: q, "aria-label": "ค้นโน้ต", oninput: (e) => { clearTimeout(pageNotes.tm); pageNotes.tm = setTimeout(() => { st.noteQ = e.target.value.trim(); route(); }, 350); } });
+  const list = h("div", {}, ...notes.map((n) => h("div", { class: "row" }, h("div", { class: "grow" }, h("div", { style: "white-space:pre-wrap" }, n.body), h("div", { class: "muted" }, `${thd(ymd(new Date(n.created_at)))} ${hhmm(new Date(n.created_at))}${n.tag ? " · #" + n.tag : ""}`)), h("button", { class: "btn sm", onclick: () => noteForm(n) }, "แก้ไข"))));
+  if (!notes.length) list.append(h("p", { class: "center" }, q ? "ไม่พบโน้ตที่ตรงกับคำค้น" : "ยังไม่มีโน้ต กด + หรือพิมพ์ “จด …” ใน LINE"));
+  $("page").replaceChildren(head("โน้ต (ฝากจด)", "ค้นหา · หมวด · ทำเป็นงานได้ใน LINE"), h("section", { class: "card" }, search, list));
+  $("fab").onclick = () => noteForm(null);
+  if (q) { search.focus(); search.setSelectionRange(q.length, q.length); }
+}
+function noteForm(n) {
+  const f = $("dlgForm"), err = h("div", { class: "err", role: "alert" });
+  const body = h("textarea", { class: "i", rows: "6", maxlength: "2000", id: "nf-b", required: true }); body.value = n ? n.body : "";
+  const tag = h("input", { class: "i", maxlength: "30", id: "nf-t", value: n && n.tag ? n.tag : "" });
+  f.replaceChildren(h("strong", {}, n ? `แก้โน้ต #${n.id}` : "โน้ตใหม่"), h("label", { class: "f", for: "nf-b" }, "ข้อความ"), body, h("label", { class: "f", for: "nf-t" }, "หมวด (ไม่บังคับ ไม่เว้นวรรค)"), tag, err,
+    h("div", { class: "actions" }, n ? h("button", { class: "btn", type: "button", onclick: async () => { if (!confirm("ลบโน้ตนี้?")) return; try { await api(`/api/notes/${n.id}/delete`, "POST", {}); $("dlg").close(); route(); } catch (e) { fail(e); } } }, "ลบ") : null,
+      h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ยกเลิก"), h("button", { class: "btn primary", type: "submit" }, "บันทึก")));
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const b = { body: body.value.trim(), tag: tag.value.trim().replace(/^#/, "") || null };
+    if (!b.body) { err.textContent = ERR_TH.bad_note_empty; return; }
+    try { await api(n ? `/api/notes/${n.id}/update` : "/api/notes", "POST", b); $("dlg").close(); route(); } catch (er) { err.textContent = ERR_TH[er.message] || "บันทึกไม่สำเร็จ"; }
+  };
+  $("dlg").showModal(); body.focus();
+}
+
+// ---------- ตั้งค่า ----------
+async function pageSettings() {
+  const kinds = new Set(st.kinds);
+  const rows = Object.keys(KIND_LABEL).map((k) => h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, KIND_LABEL[k]), h("div", { class: "muted" }, KIND_SUB[k])),
+    h("button", { class: "toggle", "aria-pressed": String(kinds.has(k)), "aria-label": KIND_LABEL[k], onclick: () => { kinds.has(k) ? kinds.delete(k) : kinds.add(k); st.kinds = [...kinds]; try { localStorage.setItem("lily_kinds", JSON.stringify(st.kinds)); } catch {} route(); } }, h("span"))));
+  $("page").replaceChildren(head("ตั้งค่า", "แหล่งข้อมูล · บัญชี · สำรองข้อมูล"),
+    h("div", { class: "grid" },
+      card("ดึงอะไรจาก Buriram Dashboard", "แสดงในหน้าแผน งาน และแดชบอร์ด · อ่านอย่างเดียว", ...rows, h("p", { class: "muted", style: "font-size:12.5px" }, "ตั้งค่านี้จำไว้ในเครื่องนี้")),
+      card("LINE", "", h("p", { style: "margin:0" }, "OA ส่วนตัว “LILY”: สรุปเช้า 08:00 ทุกวัน (พลังงาน + อารมณ์เมื่อวาน) · เตือนงาน · นัดทีม"),
+        h("p", { class: "muted" }, "OA ทีม “Facty” และผู้รับสรุปทีม ตั้งค่าที่ Dashboard → ตั้งค่า → ผู้รับสรุปทีม (LINE)"), h("a", { href: DASH_URL + "/settings/line-recipients", target: "_blank", rel: "noopener" }, "เปิดหน้าผู้รับสรุปทีม")),
+      card("ข้อมูลและบัญชี", "",
+        h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "ดาวน์โหลดไฟล์สำรอง (JSON)"), h("div", { class: "muted" }, "งาน โน้ต และข้อมูลอื่นในลิลลี่")), h("button", { class: "btn primary sm", onclick: exportJson }, "ดาวน์โหลด")),
+        h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "งานที่เสร็จแล้ว"), h("div", { class: "muted" }, "เก็บไว้ 3 เดือน แล้วลบอัตโนมัติ")), h("span", { class: "pill p-ok" }, "เปิดอยู่")),
+        h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "บัญชีที่เข้าระบบ"), h("div", { class: "muted" }, me || "Google · อีเมลใน whitelist")), h("button", { class: "btn sm", onclick: () => signOut("") }, "ออกจากระบบ")))));
+}
+async function exportJson() {
   try {
     const out = await api("/api/export");
-    const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "lily-backup-" + ymdBkk(new Date()) + ".json";
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  } catch (e) {
-    if (!authFailed(e)) $("note").textContent = "ดาวน์โหลดไม่สำเร็จ";
-  }
-});
+    const a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" })), download: `lily-backup-${todayStr()}.json` });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (e) { fail(e, "ดาวน์โหลดไม่สำเร็จ"); }
+}
 
-// ----- กรองหมวด / โน้ต -----
-$("pfilter").addEventListener("change", () => { pfilter = $("pfilter").value; render(); });
-let nTimer = null;
-$("nsearch").addEventListener("input", () => { clearTimeout(nTimer); nTimer = setTimeout(loadNotes, 300); });
-async function loadNotes() {
-  try {
-    const q = $("nsearch").value.trim();
-    const r = await api("/api/notes" + (q ? "?q=" + encodeURIComponent(q) : ""));
-    notes = r.notes || [];
-    renderNotes();
-  } catch (e) {
-    if (authFailed(e)) return;
-    $("note").textContent = e.message === "no_tables" ? "ยังไม่ได้สร้างตาราง notes ใน D1 (ดู README)" : "โหลดโน้ตไม่สำเร็จ";
+// ---------- เข้าสู่ระบบ ----------
+function show(which) { $("login").hidden = which !== "login"; $("page").hidden = $("nav").hidden = which !== "app"; $("status").hidden = which !== "status"; if (which !== "app") $("fab").hidden = true; }
+function setStatus(msg) { show("status"); $("status").textContent = msg; }
+async function start() {
+  show("app");
+  try { const t = await api("/api/tasks"); me = t.email; } catch (e) {
+    if (e.message === "not_configured") { setStatus("ฝั่งเซิร์ฟเวอร์ยังตั้งค่าไม่ครบ — ขาด: " + ((e.missing && e.missing.join(", ")) || "?")); return; }
+    if (e.status === 401 || e.status === 403) { fail(e); return; }
   }
+  route();
 }
-function renderNotes() {
-  const ul = $("nlist"); ul.replaceChildren();
-  for (const n of notes) {
-    const li = document.createElement("li");
-    const body = document.createElement("div"); body.className = "body";
-    const txt = document.createElement("div"); txt.className = "title nbody"; txt.textContent = n.body;
-    const meta = document.createElement("div"); meta.className = "meta";
-    meta.textContent = fmtDay(new Date(n.created_at)) + " " + hhmmBkk(new Date(n.created_at));
-    if (n.tag) { const c = document.createElement("span"); c.className = "chip"; c.textContent = " · #" + n.tag; meta.append(c); }
-    body.append(txt, meta);
-    const e = document.createElement("button"); e.className = "edit"; e.textContent = "แก้ไข"; e.addEventListener("click", () => openNote(n));
-    const id = document.createElement("div"); id.className = "id"; id.textContent = "#" + n.id;
-    li.append(body, e, id); ul.append(li);
-  }
-  $("note").textContent = notes.length ? "" : ($("nsearch").value ? "ไม่พบโน้ตที่ตรงกับคำค้น" : "ยังไม่มีโน้ต กด + เพื่อจด หรือพิมพ์ “จด …” ใน LINE");
-}
-function openNote(n) {
-  editingNote = n || null;
-  $("n-title").textContent = n ? "แก้โน้ต #" + n.id : "โน้ตใหม่";
-  $("n-body").value = n ? n.body : ""; $("n-tag").value = n && n.tag ? n.tag : "";
-  $("n-del").hidden = !n; $("n-err").textContent = ""; $("n-save").disabled = false;
-  $("ndlg").showModal(); $("n-body").focus();
-}
-$("n-cancel").addEventListener("click", () => $("ndlg").close());
-$("n-del").addEventListener("click", async () => {
-  if (!editingNote || !window.confirm("ลบโน้ตนี้?")) return;
-  try { await api("/api/notes/" + editingNote.id + "/delete", "POST", {}); $("ndlg").close(); await loadNotes(); }
-  catch (e) { if (!authFailed(e)) $("n-err").textContent = "ลบไม่สำเร็จ"; }
-});
-$("nform").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const body = { body: $("n-body").value.trim(), tag: $("n-tag").value.trim().replace(/^#/, "") || null };
-  if (!body.body) { $("n-err").textContent = ERR_TH.bad_note_empty; return; }
-  $("n-save").disabled = true;
-  try {
-    await api(editingNote ? "/api/notes/" + editingNote.id + "/update" : "/api/notes", "POST", body);
-    $("ndlg").close(); await loadNotes();
-  } catch (e) {
-    $("n-save").disabled = false;
-    if (e.status === 401 || e.status === 403) { $("ndlg").close(); authFailed(e); return; }
-    $("n-err").textContent = ERR_TH[e.message] || (e.message === "no_tables" ? "ยังไม่ได้สร้างตาราง notes ใน D1" : "บันทึกไม่สำเร็จ");
-  }
-});
-
-// ----- ผู้รับสรุปเช้า -----
-function rmsg(t, bad) { const m = $("r-msg"); m.textContent = t || ""; m.style.color = bad ? "" : "var(--ok)"; }
-const RERR = (e) => (e.message === "no_tables" ? "ยังไม่ได้สร้างตาราง recipients ใน D1 (ดู README)" : "ทำรายการไม่สำเร็จ");
-function renderRecipients(d) {
-  const box = $("r-list"); box.replaceChildren();
-  if (!d.recipients.length) { box.textContent = "ยังไม่มีผู้รับ — ให้คนที่จะรับสรุปแอด LINE OA ของลิลลี่ แล้วส่งข้อความอะไรก็ได้มา 1 ครั้ง จากนั้นกดรีเฟรช"; return; }
-  for (const r of d.recipients) {
-    const card = document.createElement("div"); card.className = "crow"; card.style.flexDirection = "column"; card.style.alignItems = "stretch";
-    const head = document.createElement("div"); head.className = "nm"; head.textContent = "#" + r.id + " " + r.name;
-    const sm = document.createElement("small"); sm.textContent = !r.followed ? "⛔ เลิกเป็นเพื่อน/บล็อก (ส่งไม่ได้)" : r.active && r.sections.length ? "✅ กำลังส่ง" : "⏳ ยังไม่ส่ง"; head.appendChild(sm);
-    const chips = document.createElement("div"); chips.className = "chips";
-    const boxes = [];
-    for (const s of d.sections) {
-      const l = document.createElement("label"), i = document.createElement("input");
-      i.type = "checkbox"; i.value = s.key; i.checked = r.sections.includes(s.key); boxes.push(i);
-      l.append(i, document.createTextNode(s.label)); chips.appendChild(l);
-    }
-    const em = document.createElement("input"); em.type = "email"; em.placeholder = "อีเมล Dashboard (สำหรับส่วน Production)"; em.value = r.email || ""; em.maxLength = 120; em.autocomplete = "off";
-    em.style.cssText = "width:100%;margin-top:8px;padding:8px;border:1px solid var(--line, #e5d5da);border-radius:8px;font:inherit;background:transparent;color:inherit;box-sizing:border-box";
-    const on = document.createElement("label"), onI = document.createElement("input");
-    onI.type = "checkbox"; onI.checked = r.active; on.style.cssText = "display:flex;gap:8px;align-items:center;margin:8px 0 0;color:var(--ink)"; onI.style.width = "auto"; on.append(onI, document.createTextNode("เปิดการส่ง"));
-    const act = document.createElement("div"); act.className = "actions";
-    const del = document.createElement("button"); del.type = "button"; del.className = "btn"; del.textContent = "ลบ";
-    del.onclick = async () => {
-      if (!window.confirm("ลบ #" + r.id + " ออกจากรายชื่อผู้รับ ?")) return;
-      try { await api("/api/recipients/delete", "POST", { id: r.id }); await loadRecipients(true); rmsg("ลบแล้ว"); } catch (e) { if (!authFailed(e)) rmsg(RERR(e), true); }
-    };
-    const save = document.createElement("button"); save.type = "button"; save.className = "btn primary"; save.textContent = "บันทึก";
-    save.onclick = async () => {
-      const sections = boxes.filter((b) => b.checked).map((b) => b.value);
-      if (onI.checked && !sections.length) { rmsg("ติ๊กส่วนที่จะส่งอย่างน้อย 1 ส่วนก่อนเปิดการส่ง", true); return; }
-      if (sections.includes("production") && !em.value.trim()) { rmsg("ส่วน Production ต้องใส่อีเมล Dashboard ของคนนั้นก่อน", true); return; }
-      try { await api("/api/recipients", "POST", { id: r.id, sections, active: onI.checked, email: em.value.trim() }); await loadRecipients(true); rmsg("บันทึกแล้ว"); } catch (e) { if (!authFailed(e)) rmsg(e.message === "bad_email" ? "รูปแบบอีเมลไม่ถูกต้อง" : e.message === "no_email_table" ? "บันทึกส่วนที่เลือกแล้ว แต่ยังไม่มีตาราง recipient_emails ใน D1 (ดู README)" : RERR(e), true); }
-    };
-    act.append(del, save);
-    card.append(head, chips, em, on, act); box.appendChild(card);
-  }
-}
-async function loadRecipients(keep) {
-  try { renderRecipients(await api("/api/recipients")); if (!keep) rmsg(""); }
-  catch (e) { if (!authFailed(e)) rmsg(e.message === "no_tables" ? "ยังไม่ได้สร้างตาราง recipients ใน D1 (ดู README)" : "โหลดรายชื่อผู้รับไม่สำเร็จ", true); }
-}
-$("rcp").onclick = () => { $("rdlg").showModal(); loadRecipients(); };
-$("r-reload").onclick = () => loadRecipients();
-$("r-close").onclick = () => $("rdlg").close();
-
-// ----- รายชื่อและกลุ่ม -----
-let book = { contacts: [], groups: [] };
-function cmsg(t, bad) { const m = $("c-msg"); m.textContent = t || ""; m.style.color = bad ? "" : "var(--ok)"; }
-function crow(main, sub, buttons) {
-  const d = document.createElement("div"); d.className = "crow";
-  const n = document.createElement("div"); n.className = "nm"; n.textContent = main;
-  const sm = document.createElement("small"); sm.textContent = sub; n.appendChild(sm);
-  d.appendChild(n);
-  for (const [label, fn] of buttons) { const b = document.createElement("button"); b.type = "button"; b.className = "link"; b.textContent = label; b.onclick = fn; d.appendChild(b); }
-  return d;
-}
-function renderBook(editGroup) {
-  const cl = $("c-list"); cl.replaceChildren();
-  if (!book.contacts.length) cl.textContent = "ยังไม่มีรายชื่อ";
-  for (const c of book.contacts) cl.appendChild(crow("@" + c.name, c.email, [["ลบ", () => bookCall("/api/contacts/delete", { name: c.name }, "ลบ @" + c.name + " ? (จะถูกเอาออกจากทุกกลุ่ม)")]]));
-  const gl = $("g-list"); gl.replaceChildren();
-  if (!book.groups.length) gl.textContent = "ยังไม่มีกลุ่ม";
-  for (const g of book.groups) gl.appendChild(crow("@" + g.name, g.members.join(", ") || "(ว่าง)", [
-    ["แก้", () => { renderBook(g); $("g-name").focus(); }],
-    ["ลบ", () => bookCall("/api/groups/delete", { name: g.name }, "ลบกลุ่ม @" + g.name + " ? (รายชื่อคนยังอยู่)")],
-  ]));
-  const ch = $("g-chips"); ch.replaceChildren();
-  if (!book.contacts.length) ch.textContent = "เพิ่มรายชื่อก่อน";
-  const sel = new Set(editGroup ? editGroup.members : []);
-  for (const c of book.contacts) {
-    const l = document.createElement("label"), i = document.createElement("input");
-    i.type = "checkbox"; i.value = c.name; i.checked = sel.has(c.name);
-    l.append(i, document.createTextNode(c.name)); ch.appendChild(l);
-  }
-  if (editGroup) { $("g-name").value = editGroup.name; $("g-name").readOnly = true; }
-  else { $("g-name").readOnly = false; }
-}
-async function loadBook(keepMsg) {
-  try { book = await api("/api/contacts"); renderBook(); if (!keepMsg) cmsg(""); }
-  catch (e) { if (!authFailed(e)) cmsg(e.message === "no_tables" ? "ยังไม่ได้สร้างตารางรายชื่อใน D1 (ดู README)" : "โหลดรายชื่อไม่สำเร็จ", true); }
-}
-async function bookCall(path, body, confirmText) {
-  if (confirmText && !window.confirm(confirmText)) return;
-  try {
-    const r = await api(path, "POST", body);
-    cmsg(r.message, !r.ok);
-    if (r.ok) { $("g-name").value = ""; await loadBook(true); }
-  } catch (e) { if (!authFailed(e)) cmsg(e.message === "no_tables" ? "ยังไม่ได้สร้างตารางรายชื่อใน D1 (ดู README)" : "ทำรายการไม่สำเร็จ", true); }
-}
-$("people").onclick = () => { $("cdlg").showModal(); $("g-name").value = ""; loadBook(); };
-$("c-close").onclick = () => $("cdlg").close();
-$("c-form").onsubmit = async (ev) => {
-  ev.preventDefault();
-  await bookCall("/api/contacts", { name: $("c-name").value.trim().replace(/^@/, ""), email: $("c-mail").value.trim() });
-  if (/^(บันทึกแล้ว|อัปเดตแล้ว)/.test($("c-msg").textContent)) { $("c-name").value = ""; $("c-mail").value = ""; }
-};
-$("g-form").onsubmit = (ev) => {
-  ev.preventDefault();
-  const members = [...$("g-chips").querySelectorAll("input:checked")].map((i) => i.value);
-  if (!members.length) { cmsg("เลือกสมาชิกอย่างน้อย 1 คน", true); return; }
-  bookCall("/api/groups", { name: $("g-name").value.trim().replace(/^@/, ""), members });
-};
-
-// ----- เข้าสู่ระบบ -----
 function signOut(msg, retry) {
-  idToken = null; data = null;
+  token = null;
   try { sessionStorage.removeItem("lily_tok"); localStorage.removeItem("lily_sess"); } catch {}
-  if (window.google && google.accounts && google.accounts.id) {
-    if (!retry) google.accounts.id.disableAutoSelect();
-    else google.accounts.id.prompt(); // เซสชันหมดอายุ: ให้ Google ล็อกอินกลับให้เงียบ ๆ ถ้าเคยอนุญาตไว้
-  }
-  show("login");
-  $("who").textContent = msg || "";
+  if (window.google && google.accounts && google.accounts.id) { if (!retry) google.accounts.id.disableAutoSelect(); else google.accounts.id.prompt(); }
+  show("login"); $("loginMsg").textContent = msg || "";
 }
-
 async function onCredential(resp) {
-  idToken = resp.credential;
-  try { sessionStorage.setItem("lily_tok", idToken); } catch {}
+  token = resp.credential;
+  try { sessionStorage.setItem("lily_tok", token); } catch {}
   setStatus("กำลังโหลด…");
-  // แลกเป็นเซสชัน 30 วัน เก็บในเครื่องนี้ — เปิดครั้งหน้าไม่ต้องล็อกอินอีก
   try {
-    const r = await fetch(API_BASE + "/api/session", { method: "POST", headers: { Authorization: "Bearer " + idToken } });
-    if (r.ok) { const j = await r.json(); if (j.session) { idToken = j.session; localStorage.setItem("lily_sess", j.session); } }
-    else console.warn("session exchange failed", r.status);
-  } catch (e) { console.warn("session exchange error", e); }
-  load();
+    const r = await fetch(API_BASE + "/api/session", { method: "POST", headers: { Authorization: "Bearer " + token } });
+    if (r.ok) { const j = await r.json(); if (j.session) { token = j.session; localStorage.setItem("lily_sess", j.session); } }
+  } catch {}
+  start();
 }
-
-// บอกสถานะเซสชันข้างอีเมล: "· อยู่ถึง 24 ธ.ค." = เซสชัน 30 วันทำงาน · "· ชั่วคราว 1 ชม." = ยังเป็นโทเค็น Google (เซิร์ฟเวอร์ไม่ออกเซสชันให้)
-function sessNote() {
-  try {
-    if (!idToken) return "";
-    const p = JSON.parse(atob(idToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
-    if (!idToken.startsWith("lily1.")) return " · ชั่วคราว 1 ชม.";
-    return " · อยู่ถึง " + new Date(p.exp * 1000).toLocaleDateString("th-TH", { day: "numeric", month: "short" });
-  } catch { return ""; }
-}
-
-function tokenUsable(tok) {
-  try {
-    const p = JSON.parse(atob(tok.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
-    return p.exp * 1000 > Date.now() + 30000;
-  } catch { return false; }
-}
-
+function tokenUsable(tok) { try { const p = JSON.parse(atob(tok.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); return p.exp * 1000 > Date.now() + 30000; } catch { return false; } }
 function initGoogle() {
   if (!(window.google && google.accounts && google.accounts.id)) { setTimeout(initGoogle, 100); return; }
   google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onCredential, auto_select: true, cancel_on_tap_outside: false });
   google.accounts.id.renderButton($("gbtn"), { theme: "outline", size: "large", text: "signin_with", locale: "th" });
-  if (!idToken) { show("login"); google.accounts.id.prompt(); }
+  if (!token) { show("login"); google.accounts.id.prompt(); }
 }
-
-// กลับมาเปิดหน้าหลังพักนาน (token หมดอายุประมาณ 1 ชม.): โหลดใหม่/ล็อกอินกลับอัตโนมัติ
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible" || $("app").hidden) return;
-  if (idToken && !tokenUsable(idToken)) signOut("กำลังเข้าสู่ระบบอีกครั้ง…", true);
-  else if (idToken) load();
+  if (document.visibilityState !== "visible" || $("page").hidden) return;
+  if (token && !tokenUsable(token)) signOut("กำลังเข้าสู่ระบบอีกครั้ง…", true); else if (token) route();
 });
-
-document.querySelectorAll(".tab").forEach((b) =>
-  b.addEventListener("click", () => {
-    tab = b.dataset.tab;
-    document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-    if (data) render();
-  })
-);
-$("reload").addEventListener("click", () => load());
-$("out").addEventListener("click", () => signOut(""));
-
+window.addEventListener("hashchange", () => { if (token && !/[#&]k=/.test(location.hash)) route(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
 // ลิงก์เข้าเว็บจาก LINE (#k=...): แลกเป็นเซสชัน 30 วัน แล้วลบ token ออกจาก URL
 (async () => {
   const m = /[#&]k=([^&]+)/.exec(location.hash);
   if (!m) return;
-  try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+  try { history.replaceState(null, "", location.pathname + location.search + "#dash"); } catch {}
   try {
     const r = await fetch(API_BASE + "/api/session-link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: decodeURIComponent(m[1]) }) });
-    if (r.ok) { const j = await r.json(); if (j.session) { idToken = j.session; localStorage.setItem("lily_sess", j.session); setStatus("กำลังโหลด…"); load(); } }
-    else setStatus("ลิงก์หมดอายุหรือถูกใช้แล้ว ขอลิงก์ใหม่ใน LINE โดยพิมพ์ “เข้าเว็บ” ค่ะ");
+    if (r.ok) { const j = await r.json(); if (j.session) { token = j.session; localStorage.setItem("lily_sess", j.session); start(); } }
+    else setStatus("ลิงก์หมดอายุหรือถูกใช้แล้ว ขอลิงก์ใหม่ใน LINE โดยพิมพ์ “เข้าเว็บ”");
   } catch {}
 })();
-
-try {
-  const saved = localStorage.getItem("lily_sess") || sessionStorage.getItem("lily_tok");
-  if (saved && tokenUsable(saved)) { idToken = saved; load(); }
-} catch {}
+try { const saved = localStorage.getItem("lily_sess") || sessionStorage.getItem("lily_tok"); if (saved && tokenUsable(saved) && !/[#&]k=/.test(location.hash)) { token = saved; start(); } } catch {}
 initGoogle();
 </script>
 </body>
