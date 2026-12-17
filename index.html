@@ -481,12 +481,26 @@ function taskForm(t, projects) {
   const title = h("input", { class: "i", maxlength: "200", required: true, value: t ? t.title : "", id: "tf-title" });
   const proj = h("input", { class: "i", maxlength: "30", list: "plist", value: t && t.project ? t.project : "", placeholder: "เช่น บ้านพร้อม", id: "tf-proj" });
   const date = h("input", { class: "i", type: "date", value: d, id: "tf-date" }), time = h("input", { class: "i", type: "time", value: tm, id: "tf-time" });
-  const rep = h("select", { class: "i", disabled: !!t, id: "tf-rep" }, ...[["", "ไม่ซ้ำ"], ["daily", "ทุกวัน"], ["weekdays", "ทุกวันทำงาน (จ.–ศ.)"], ["weekly", "ทุกสัปดาห์"], ["monthly", "ทุกเดือน"]].map(([v, l]) => h("option", { value: v }, l)));
+  const curRep = t && t.repeat ? String(t.repeat).replace(/:.*/, "") : "";
+  const rep = h("select", { class: "i", id: "tf-rep" }, ...[["", "ไม่ซ้ำ"], ["daily", "ทุกวัน"], ["weekdays", "ทุกวันทำงาน (จ.–ศ.)"], ["weekly", "ทุกสัปดาห์"], ["monthly", "ทุกเดือน"]].map(([v, l]) => h("option", { value: v, selected: v === curRep }, l)));
+  // ลบงาน: กดครั้งแรกเปลี่ยนเป็น "ยืนยัน" กดอีกครั้งจึงลบ (ไม่ใช้ confirm())
+  const cancelBtn = (label, scope, okMsg) => {
+    let armed = false;
+    return h("button", { class: "btn sm", type: "button", style: "color:var(--bad,#DC2626)", onclick: async (ev) => {
+      const b = ev.currentTarget;
+      if (!armed) { armed = true; b.textContent = "กดอีกครั้งเพื่อยืนยัน"; setTimeout(() => { armed = false; b.textContent = label; }, 4000); return; }
+      b.disabled = true;
+      try { const r = await api(`/api/tasks/${t.id}/cancel`, "POST", { scope }); $("dlg").close(); toast(r && r.next ? `${okMsg} · รอบถัดไป #${r.next.id}` : okMsg); route(); }
+      catch (er) { b.disabled = false; err.textContent = er.message === "not_found_or_not_open" ? "งานนี้ถูกปิดไปแล้ว" : "ลบไม่สำเร็จ"; }
+    } }, label);
+  };
+  const delRow = !t ? null : h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)" },
+    ...(t.repeat ? [cancelBtn("⏭ ข้ามครั้งนี้", "one", "ข้ามครั้งนี้แล้ว"), cancelBtn("🗑 ลบทั้งชุด (หยุดทำซ้ำ)", "all", "ลบงานและหยุดทำซ้ำแล้ว")] : [cancelBtn("🗑 ลบงาน", "all", "ลบงานแล้ว")]));
   f.replaceChildren(h("strong", {}, t ? `แก้ไขงาน #${t.id}` : "งานใหม่"),
     h("label", { class: "f", for: "tf-title" }, "ชื่องาน"), title, h("label", { class: "f", for: "tf-proj" }, "หมวด (ไม่บังคับ)"), proj, h("datalist", { id: "plist" }, ...projects.map((p) => h("option", { value: p }))),
     h("div", { style: "display:flex;gap:8px" }, h("div", { style: "flex:1" }, h("label", { class: "f", for: "tf-date" }, "วันที่"), date), h("div", { style: "flex:1" }, h("label", { class: "f", for: "tf-time" }, "เวลา (ไม่ใส่ = ทั้งวัน)"), time)),
     h("label", { class: "f", for: "tf-rep" }, "ทำซ้ำ"), rep, err,
-    h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ยกเลิก"), h("button", { class: "btn primary", type: "submit" }, "บันทึก")));
+    h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ปิด"), h("button", { class: "btn primary", type: "submit" }, "บันทึก")), delRow);
   f.onsubmit = async (e) => {
     e.preventDefault(); err.textContent = "";
     const v = title.value.trim(); if (!v) { err.textContent = ERR_TH.bad_title; return; }
@@ -501,6 +515,7 @@ function taskForm(t, projects) {
         if (v !== t.title) body.title = v;
         const pj = proj.value.trim().replace(/^#/, ""); if (pj !== (t.project || "")) body.project = pj || null;
         if (date.value !== d || time.value !== tm) { body.due_date = date.value || null; body.due_time = time.value || null; }
+        if (rep.value !== curRep) body.repeat = rep.value || null;
         if (Object.keys(body).length) await api(`/api/tasks/${t.id}/update`, "POST", body);
       }
       $("dlg").close(); toast("บันทึกแล้ว ✅"); route();
