@@ -1100,14 +1100,14 @@ async function pushCard() {
     const sub = await currentSub().catch(() => null);
     const here = !!(sub && info.devices.some((d) => d.endpoint === sub.endpoint));
     const toggle = (k, label, sub2) => h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, label), h("div", { class: "muted" }, sub2)),
-      h("button", { class: "toggle", "aria-pressed": String(!!info.prefs[k]), "aria-label": label, onclick: async (ev) => { const v = ev.currentTarget.getAttribute("aria-pressed") !== "true"; try { await api("/api/push/prefs", "POST", { [k]: v }); ev.currentTarget.setAttribute("aria-pressed", String(v)); } catch (e) { fail(e); } } }));
+      h("button", { class: "toggle", "aria-pressed": String(!!info.prefs[k]), "aria-label": label, onclick: async (ev) => { const b = ev.currentTarget, v = b.getAttribute("aria-pressed") !== "true"; b.disabled = true; try { await api("/api/push/prefs", "POST", { [k]: v }); b.setAttribute("aria-pressed", String(v)); info.prefs[k] = v; toast(`${v ? "เปิด" : "ปิด"}${label}แล้ว`); } catch (e) { fail(e); } b.disabled = false; } }));
     let main;
     if (!pushSupported()) main = h("p", { class: "muted" }, isIOS() ? "iPhone/iPad: กดปุ่มแชร์ → “เพิ่มไปยังหน้าจอโฮม” แล้วเปิด LILY จากไอคอนบนหน้าโฮม จึงจะเปิดแจ้งเตือนได้ (iOS 16.4 ขึ้นไป)" : "เบราว์เซอร์นี้ยังไม่รองรับการแจ้งเตือนจากเว็บ");
     else if (isIOS() && !isStandalone()) main = h("p", { class: "muted" }, "iPhone/iPad: กดปุ่มแชร์ → “เพิ่มไปยังหน้าจอโฮม” แล้วเปิด LILY จากไอคอนบนหน้าโฮม จึงจะเปิดแจ้งเตือนได้");
     else if (Notification.permission === "denied") main = h("p", { class: "err" }, "เครื่องนี้ปิดการแจ้งเตือนของ LILY ไว้ เปิดได้ที่การตั้งค่าของเบราว์เซอร์/มือถือ แล้วกลับมากดเปิดอีกครั้ง");
     else main = h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, here ? "เครื่องนี้รับแจ้งเตือนแล้ว ✅" : "เครื่องนี้ยังไม่รับแจ้งเตือน"), h("div", { class: "muted" }, deviceLabel())),
       here ? h("div", { style: "display:flex;gap:6px" },
-        h("button", { class: "btn sm", onclick: async (ev) => { ev.currentTarget.disabled = true; try { const r = await api("/api/push/test", "POST", {}); toast(r.sent ? "ส่งแล้ว ดูแจ้งเตือนบนเครื่อง" : "ส่งไม่สำเร็จ ลองปิดแล้วเปิดใหม่"); } catch (e) { fail(e); } ev.currentTarget.disabled = false; } }, "ทดสอบ"),
+        h("button", { class: "btn sm", onclick: async (ev) => { const tb = ev.currentTarget; tb.disabled = true; try { const r = await api("/api/push/test", "POST", {}); toast(r.sent ? "ส่งแล้ว ดูแจ้งเตือนบนเครื่อง" : "ส่งไม่สำเร็จ ลองปิดแล้วเปิดใหม่"); } catch (e) { fail(e); } tb.disabled = false; } }, "ทดสอบ"),
         h("button", { class: "btn sm", onclick: async () => { try { await api("/api/push/unsubscribe", "POST", { endpoint: sub.endpoint }); await sub.unsubscribe(); toast("ปิดแจ้งเตือนเครื่องนี้แล้ว"); draw(); } catch (e) { fail(e); } } }, "ปิด"))
       : h("button", { class: "btn primary sm", onclick: async (ev) => {
         const b = ev.currentTarget; b.disabled = true;
