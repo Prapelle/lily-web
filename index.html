@@ -1059,7 +1059,7 @@ async function pageSettings() {
   const rows = Object.keys(KIND_LABEL).map((k) => h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, KIND_LABEL[k]), h("div", { class: "muted" }, KIND_SUB[k])),
     h("button", { class: "toggle", "aria-pressed": String(kinds.has(k)), "aria-label": KIND_LABEL[k], onclick: () => { kinds.has(k) ? kinds.delete(k) : kinds.add(k); st.kinds = [...kinds]; try { localStorage.setItem("lily_kinds", JSON.stringify(st.kinds)); } catch {} route(); } }, h("span"))));
   $("page").replaceChildren(head("ตั้งค่า", "แหล่งข้อมูล · บัญชี · สำรองข้อมูล"),
-    h("div", { class: "grid" }, waterSet,
+    h("div", { class: "grid dash" }, waterSet,
       card("ดึงอะไรจาก Buriram Dashboard", "แสดงในหน้าแผน งาน และแดชบอร์ด · อ่านอย่างเดียว", ...rows, h("p", { class: "muted", style: "font-size:12.5px" }, "ตั้งค่านี้จำไว้ในเครื่องนี้")),
       card("LINE", "", h("div", { class: "row" }, h("label", { class: "grow", for: "set-mt" }, h("b", {}, "เวลาสรุปเช้าและถามพลังงาน"), h("div", { class: "muted" }, "ส่งทุกวันใน OA “LILY” · พลังงาน + อารมณ์เมื่อวาน · งาน นัด และงานทีมที่ต้องคุย")), timeSel),
         h("p", { style: "margin:8px 0 0" }, "OA ส่วนตัว “LILY” ยังเตือนงานตามเวลาและรับคำสั่งนัดทีมเหมือนเดิม"),
