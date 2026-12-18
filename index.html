@@ -316,6 +316,25 @@ async function api(path, method = "GET", body) {
   if (method === "GET" && seq !== navSeq) { const e = new Error("stale"); e.stale = true; throw e; }
   return out;
 }
+// ส่งไฟล์ตรง ๆ (รูปเข้าคลัง)
+async function apiRaw(path, blob) {
+  const res = await fetch(API_BASE + path, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": blob.type || "application/octet-stream" }, body: blob });
+  let out = null; try { out = await res.json(); } catch {}
+  if (!res.ok) { const e = new Error((out && out.error) || "http_" + res.status); e.status = res.status; throw e; }
+  return out;
+}
+// ย่อรูปใหญ่ก่อนอัปโหลด (ด้านยาวไม่เกิน 2000 px · JPEG) — GIF/รูปเล็กส่งตามเดิม
+async function shrinkImage(file) {
+  if (file.type === "image/gif" || file.size < 1.5 * 1024 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const out = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.86));
+    return out && out.size < file.size ? out : file;
+  } catch { return file; }
+}
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.tm); toast.tm = setTimeout(() => (t.hidden = true), 2600); }
 function fail(e, fallback) {
   if (e && e.stale) return;
@@ -519,8 +538,15 @@ async function pageTasks() {
     h("option", { value: "" }, "ทุกหมวด"), ...projects.map((p) => h("option", { value: p, selected: st.pfilter === p }, "#" + p))) : null;
   const quick = h("form", { style: "display:flex;gap:8px;margin-bottom:12px", onsubmit: async (e) => {
     e.preventDefault(); const inp = e.target.querySelector("input"), v = inp.value.trim(); if (!v) return;
-    try { await api("/api/tasks", "POST", { title: v, due_date: null, due_time: null }); inp.value = ""; toast("เพิ่มงานแล้ว ✅"); route(); } catch (er) { fail(er); }
-  } }, h("input", { class: "i", placeholder: "พิมพ์งานด่วน แล้วกด Enter", maxlength: "200", "aria-label": "เพิ่มงานด่วน" }), h("button", { class: "btn primary" }, "เพิ่ม"));
+    const btn = e.target.querySelector("button"); btn.disabled = true; inp.disabled = true;
+    try {
+      const r = await api("/api/tasks/smart", "POST", { text: v });
+      inp.value = "";
+      const due = (r.message || "").split("\n").find((l) => l.startsWith("กำหนด:")) || "";
+      toast(`เพิ่มงานแล้ว ✅ ${due.replace("กำหนด: ", "· ")}`); route();
+    } catch (er) { toast(er.message === "not_saved" ? "เวลานั้นผ่านไปแล้ว หรือเข้าใจวันเวลาไม่ชัด ลองพิมพ์ใหม่" : "เพิ่มไม่สำเร็จ"); }
+    btn.disabled = false; inp.disabled = false; inp.focus();
+  } }, h("input", { class: "i", placeholder: "พิมพ์ได้เลย เช่น พรุ่งนี้ 10 โมง โทรหาช่าง #บ้าน", maxlength: "200", "aria-label": "เพิ่มงานด่วน (พิมพ์ภาษาพูดได้)" }), h("button", { class: "btn primary" }, "เพิ่ม"));
   // งานจาก Dashboard (อ่านอย่างเดียว) — 14 วันข้างหน้า
   let dashBox = null;
   try {
@@ -1006,24 +1032,47 @@ function keepAdd() {
   let kind = "note";
   const boards = (st.keepBoards || []).filter((b) => st.keepPriv || !b.is_private);
   const def = st.keepBoard ? st.keepBoard.id : (boards.find((b) => b.name === "รวม") || boards[0] || {}).id;
-  const sel = h("select", { class: "i", id: "ka-b" }, ...boards.map((b) => h("option", { value: String(b.id), selected: b.id === def }, (b.is_private ? "🔒 " : "") + b.name)));
+  const sel = h("select", { class: "i", id: "ka-b" }, h("option", { value: "auto", selected: !st.keepBoard }, "✨ ให้ LILY เลือกบอร์ด"), ...boards.map((b) => h("option", { value: String(b.id), selected: !!st.keepBoard && b.id === def }, (b.is_private ? "🔒 " : "") + b.name)));
+  const file = h("input", { class: "i", id: "ka-f", type: "file", accept: "image/jpeg,image/png,image/webp,image/gif" });
+  const lf = h("label", { class: "f", for: "ka-f" }, "รูป (ไม่เกิน 10 MB · LILY อ่านรูปแล้วเลือกบอร์ดให้)");
   const text = h("textarea", { class: "i", id: "ka-x", rows: "6", maxlength: "2000" });
   const url = h("input", { class: "i", id: "ka-u", type: "url", maxlength: "2000", placeholder: "https://…" });
   const tags = h("input", { class: "i", id: "ka-g", maxlength: "150", placeholder: "แท็ก คั่นด้วยเว้นวรรค (ไม่บังคับ)" });
   const lx = h("label", { class: "f", for: "ka-x" }, "ข้อความ"), lu = h("label", { class: "f", for: "ka-u" }, "ลิงก์");
-  const seg = h("div", { class: "seg", style: "margin:10px 0" }, ...[["note", "📝 โน้ต"], ["link", "🔗 ลิงก์"]].map(([k, l]) => h("button", { type: "button", "aria-pressed": String(k === kind), onclick: (e) => {
+  const seg = h("div", { class: "seg", style: "margin:10px 0" }, ...[["note", "📝 โน้ต"], ["link", "🔗 ลิงก์"], ["image", "📷 รูป"]].map(([k, l]) => h("button", { type: "button", "aria-pressed": String(k === kind), onclick: (e) => {
     kind = k; seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget)));
-    lx.hidden = text.hidden = k !== "note"; lu.hidden = url.hidden = k !== "link"; (k === "note" ? text : url).focus();
+    lx.hidden = text.hidden = k !== "note"; lu.hidden = url.hidden = k !== "link"; lf.hidden = file.hidden = k !== "image";
+    lt.hidden = tags.hidden = lb.hidden = sel.hidden = k === "image";
+    (k === "note" ? text : k === "link" ? url : file).focus();
   } }, l)));
-  lu.hidden = url.hidden = true;
-  f.replaceChildren(h("strong", {}, "เพิ่มเข้าคลัง"), seg, lx, text, lu, url, h("label", { class: "f", for: "ka-g" }, "แท็ก"), tags, h("label", { class: "f", for: "ka-b" }, "บอร์ด"), sel,
-    h("p", { class: "muted", style: "font-size:12.5px" }, "รูป: ส่งเข้า OA LILY ในแชท (เว็บยังอัปโหลดรูปไม่ได้)"), err,
+  lu.hidden = url.hidden = lf.hidden = file.hidden = true;
+  const lt = h("label", { class: "f", for: "ka-g" }, "แท็ก"), lb = h("label", { class: "f", for: "ka-b" }, "บอร์ด");
+  f.replaceChildren(h("strong", {}, "เพิ่มเข้าคลัง"), seg, lx, text, lu, url, lf, file, lt, tags, lb, sel, err,
     h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ยกเลิก"), h("button", { class: "btn primary", type: "submit" }, "เก็บ")));
   f.onsubmit = async (e) => {
     e.preventDefault(); err.textContent = "";
+    const submit = f.querySelector('button[type="submit"]');
+    if (kind === "image") {
+      const fl = file.files && file.files[0];
+      if (!fl) { err.textContent = "เลือกรูปก่อน"; return; }
+      submit.disabled = true; submit.textContent = "กำลังอัปโหลด…";
+      try {
+        const blob = await shrinkImage(fl);
+        if (blob.size > 10 * 1024 * 1024) throw new Error("too_big");
+        const r = await apiRaw("/api/keep/image", blob);
+        $("dlg").close(); toast(`เก็บรูปแล้ว · บอร์ด ${r.board}`); rerenderKeep();
+      } catch (er) { err.textContent = er.message === "too_big" ? "รูปใหญ่เกิน 10 MB" : er.message === "bad_image" ? "รับเฉพาะรูป JPG / PNG / WebP / GIF" : "อัปโหลดไม่สำเร็จ"; submit.disabled = false; submit.textContent = "เก็บ"; }
+      return;
+    }
     const b = { type: kind, board_id: Number(sel.value), tags: tags.value.split(/[\s,]+/).map((t) => t.replace(/^#/, "")).filter(Boolean) };
     if (kind === "note") { b.body = text.value.trim(); if (!b.body) { err.textContent = ERR_TH.bad_note_empty; return; } }
     else { b.url = url.value.trim(); if (!safeHref(b.url)) { err.textContent = "ใส่ลิงก์ที่ขึ้นต้นด้วย http:// หรือ https://"; return; } }
+    if (sel.value === "auto") {
+      submit.disabled = true; submit.textContent = "LILY กำลังจัดบอร์ด…";
+      try { const r = await api("/api/keep/smart", "POST", b); $("dlg").close(); toast((r.message || "เก็บแล้ว").split("\n")[0]); rerenderKeep(); }
+      catch (er) { err.textContent = ERR_TH[er.message] || "เก็บไม่สำเร็จ"; submit.disabled = false; submit.textContent = "เก็บ"; }
+      return;
+    }
     try { await api("/api/keep", "POST", b); $("dlg").close(); toast("เก็บแล้ว"); rerenderKeep(); }
     catch (er) { err.textContent = er.message === "duplicate" ? "ลิงก์นี้อยู่ในคลังแล้ว" : ERR_TH[er.message] || "เก็บไม่สำเร็จ"; }
   };
@@ -1037,6 +1086,48 @@ async function addBoard() {
 }
 
 // ---------- ตั้งค่า ----------
+// ---------- แจ้งเตือนบนเครื่อง (Web Push) 18/12/2026 ----------
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const keyBytes = (b64) => { const t = b64.replace(/-/g, "+").replace(/_/g, "/"); const bin = atob(t + "===".slice((t.length + 3) % 4)); return Uint8Array.from(bin, (c) => c.charCodeAt(0)); };
+const deviceLabel = () => { const u = navigator.userAgent; return (/iphone/i.test(u) ? "iPhone" : /ipad/i.test(u) ? "iPad" : /android/i.test(u) ? "Android" : /mac/i.test(u) ? "Mac" : /windows/i.test(u) ? "Windows" : "เครื่องนี้") + " · " + (/edg/i.test(u) ? "Edge" : /chrome|crios/i.test(u) ? "Chrome" : /safari/i.test(u) ? "Safari" : /firefox/i.test(u) ? "Firefox" : "เบราว์เซอร์"); };
+async function currentSub() { if (!pushSupported()) return null; const reg = await navigator.serviceWorker.getRegistration(); return reg ? reg.pushManager.getSubscription() : null; }
+async function pushCard() {
+  const body = h("div", {}, h("p", { class: "muted" }, "กำลังโหลด…"));
+  const draw = async () => {
+    let info = null; try { info = await api("/api/push"); } catch { body.replaceChildren(h("p", { class: "muted" }, "โหลดสถานะแจ้งเตือนไม่ได้")); return; }
+    const sub = await currentSub().catch(() => null);
+    const here = !!(sub && info.devices.some((d) => d.endpoint === sub.endpoint));
+    const toggle = (k, label, sub2) => h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, label), h("div", { class: "muted" }, sub2)),
+      h("button", { class: "toggle", "aria-pressed": String(!!info.prefs[k]), "aria-label": label, onclick: async (ev) => { const v = ev.currentTarget.getAttribute("aria-pressed") !== "true"; try { await api("/api/push/prefs", "POST", { [k]: v }); ev.currentTarget.setAttribute("aria-pressed", String(v)); } catch (e) { fail(e); } } }));
+    let main;
+    if (!pushSupported()) main = h("p", { class: "muted" }, isIOS() ? "iPhone/iPad: กดปุ่มแชร์ → “เพิ่มไปยังหน้าจอโฮม” แล้วเปิด LILY จากไอคอนบนหน้าโฮม จึงจะเปิดแจ้งเตือนได้ (iOS 16.4 ขึ้นไป)" : "เบราว์เซอร์นี้ยังไม่รองรับการแจ้งเตือนจากเว็บ");
+    else if (isIOS() && !isStandalone()) main = h("p", { class: "muted" }, "iPhone/iPad: กดปุ่มแชร์ → “เพิ่มไปยังหน้าจอโฮม” แล้วเปิด LILY จากไอคอนบนหน้าโฮม จึงจะเปิดแจ้งเตือนได้");
+    else if (Notification.permission === "denied") main = h("p", { class: "err" }, "เครื่องนี้ปิดการแจ้งเตือนของ LILY ไว้ เปิดได้ที่การตั้งค่าของเบราว์เซอร์/มือถือ แล้วกลับมากดเปิดอีกครั้ง");
+    else main = h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, here ? "เครื่องนี้รับแจ้งเตือนแล้ว ✅" : "เครื่องนี้ยังไม่รับแจ้งเตือน"), h("div", { class: "muted" }, deviceLabel())),
+      here ? h("div", { style: "display:flex;gap:6px" },
+        h("button", { class: "btn sm", onclick: async (ev) => { ev.currentTarget.disabled = true; try { const r = await api("/api/push/test", "POST", {}); toast(r.sent ? "ส่งแล้ว ดูแจ้งเตือนบนเครื่อง" : "ส่งไม่สำเร็จ ลองปิดแล้วเปิดใหม่"); } catch (e) { fail(e); } ev.currentTarget.disabled = false; } }, "ทดสอบ"),
+        h("button", { class: "btn sm", onclick: async () => { try { await api("/api/push/unsubscribe", "POST", { endpoint: sub.endpoint }); await sub.unsubscribe(); toast("ปิดแจ้งเตือนเครื่องนี้แล้ว"); draw(); } catch (e) { fail(e); } } }, "ปิด"))
+      : h("button", { class: "btn primary sm", onclick: async (ev) => {
+        const b = ev.currentTarget; b.disabled = true;
+        try {
+          if ((await Notification.requestPermission()) !== "granted") { toast("ยังไม่ได้อนุญาตแจ้งเตือน"); b.disabled = false; return; }
+          const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register("sw.js"));
+          await navigator.serviceWorker.ready;
+          const s2 = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(info.publicKey) }));
+          await api("/api/push/subscribe", "POST", { subscription: s2.toJSON(), label: deviceLabel() });
+          await api("/api/push/test", "POST", {}).catch(() => {});
+          toast("เปิดแจ้งเตือนแล้ว 🔔"); draw();
+        } catch (e) { b.disabled = false; toast("เปิดแจ้งเตือนไม่สำเร็จ"); console.error(e); }
+      } }, "เปิดแจ้งเตือน"));
+    body.replaceChildren(main, toggle("reminders", "เตือนงานตามเวลา", "งานที่ตั้งเวลาไว้ เตือนตอนถึงเวลา"), toggle("brief", "สรุปเช้า", "จำนวนงานและนัดวันนี้ ตามเวลาสรุปเช้า"),
+      h("p", { class: "muted", style: "font-size:12.5px;margin:8px 0 0" }, `รับแจ้งเตือนอยู่ ${info.devices.length} เครื่อง · เปิดได้หลายเครื่อง (มือถือ + คอม)`));
+  };
+  draw();
+  return card("🔔 แจ้งเตือนบนเครื่องนี้", "", body);
+}
+
 async function pageSettings() {
   const kinds = new Set(st.kinds);
   const cfg = await api("/api/settings").catch(() => ({ morning_time: "08:00" }));
@@ -1059,7 +1150,7 @@ async function pageSettings() {
   const rows = Object.keys(KIND_LABEL).map((k) => h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, KIND_LABEL[k]), h("div", { class: "muted" }, KIND_SUB[k])),
     h("button", { class: "toggle", "aria-pressed": String(kinds.has(k)), "aria-label": KIND_LABEL[k], onclick: () => { kinds.has(k) ? kinds.delete(k) : kinds.add(k); st.kinds = [...kinds]; try { localStorage.setItem("lily_kinds", JSON.stringify(st.kinds)); } catch {} route(); } }, h("span"))));
   $("page").replaceChildren(head("ตั้งค่า", "แหล่งข้อมูล · บัญชี · สำรองข้อมูล"),
-    h("div", { class: "grid dash" }, waterSet,
+    h("div", { class: "grid dash" }, await pushCard(), waterSet,
       card("ดึงอะไรจาก Buriram Dashboard", "แสดงในหน้าแผน งาน และแดชบอร์ด · อ่านอย่างเดียว", ...rows, h("p", { class: "muted", style: "font-size:12.5px" }, "ตั้งค่านี้จำไว้ในเครื่องนี้")),
       card("LINE", "", h("div", { class: "row" }, h("label", { class: "grow", for: "set-mt" }, h("b", {}, "เวลาสรุปเช้าและถามพลังงาน"), h("div", { class: "muted" }, "ส่งทุกวันใน OA “LILY” · พลังงาน + อารมณ์เมื่อวาน · งาน นัด และงานทีมที่ต้องคุย")), timeSel),
         h("p", { style: "margin:8px 0 0" }, "OA ส่วนตัว “LILY” ยังเตือนงานตามเวลาและรับคำสั่งนัดทีมเหมือนเดิม"),
