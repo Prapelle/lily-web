@@ -245,7 +245,7 @@ const MOOD = { 5: "ดีมาก", 4: "ดี", 3: "เฉย ๆ", 2: "ไม
 const KIND_LABEL = { prod: "Due date การ์ด Production", report: "กำหนดส่งรายงานลูกค้า", contact: "นัดติดต่อครั้งถัดไป", plan: "งานในแผนงานที่ถูกแท็ก", cal: "นัดในปฏิทินบริษัท" };
 const KIND_SUB = { prod: "เฉพาะการ์ดที่คุณเป็นผู้ร่วมงาน", report: "การ์ดงานขายที่คุณเป็นผู้ร่วมงาน", contact: "Leads · Developer · Home Builder ที่ Staff เป็นชื่อคุณ", plan: "จากระบบแผนงานของ Dashboard", cal: "ตัดซ้ำกับ Google Calendar อัตโนมัติ" };
 const ERR_TH = { in_the_past: "เวลานั้นผ่านไปแล้ว", bad_title: "ชื่องานต้องไม่ว่างและไม่เกิน 200 ตัวอักษร", bad_date: "วันที่ไม่ถูกต้อง", bad_time: "เวลาไม่ถูกต้อง", time_without_date: "ใส่เวลาแล้วต้องเลือกวันที่ด้วย", repeat_needs_date: "งานที่ทำซ้ำต้องเลือกวันที่เริ่ม", bad_project: "ชื่อหมวดไม่เว้นวรรค ไม่เกิน 30 ตัว", bad_note_too_long: "โน้ตยาวเกิน 2,000 ตัวอักษร", bad_note_empty: "โน้ตต้องไม่ว่าง", keyword_taken: "คำเช็กอินนี้มีนิสัยอื่นใช้แล้ว", name: "ใส่ชื่อนิสัย", target: "เป้าต่อสัปดาห์ 1–7 วัน",
-  goal_title: "ใส่ชื่อเป้าหมาย", goal_area: "เลือกด้านของชีวิต", goal_kind: "เลือกวิธีวัดผล", goal_project: "ใส่ชื่อหมวด # (ไม่เว้นวรรค)", goal_habit: "เลือกนิสัย", goal_target: "เป้าตัวเลขต้องมากกว่า 0", goal_value: "ตัวเลขไม่ถูกต้อง", not_configured: "ฝั่งเซิร์ฟเวอร์ยังตั้งค่าไม่ครบ" };
+  goal_title: "ใส่ชื่อเป้าหมาย", goal_area: "เลือกด้านของชีวิต", goal_kind: "เลือกวิธีวัดผล", goal_project: "ใส่ชื่อหมวด # (ไม่เว้นวรรค)", goal_habit: "เลือกนิสัย", goal_target: "เป้าตัวเลขต้องมากกว่า 0", goal_start: "ค่าเริ่มต้นต้องเป็นตัวเลข และไม่เท่ากับเป้า", goal_value: "ตัวเลขไม่ถูกต้อง", not_configured: "ฝั่งเซิร์ฟเวอร์ยังตั้งค่าไม่ครบ" };
 
 let token = null, page = "dash", me = "";
 const st = { kinds: loadKinds(), srcOn: { g: true, d: true, t: true }, planView: "month", planCursor: null, sel: null, tasksTab: "open", pfilter: "", habitWeek: 0, moodMonth: 0, goalTab: "active", goalArea: "all", progMonth: 0 };
@@ -646,22 +646,25 @@ function goalForm(g) {
   const pl = h("datalist", { id: "gf-pl" }, ...(gd.projects || []).map((p) => h("option", { value: p })));
   const habit = h("select", { class: "i", id: "gf-h" }, ...(gd.habits.length ? gd.habits.map((x) => h("option", { value: x.id, selected: g && g.habit_id === x.id }, x.name)) : [h("option", { value: "" }, "ยังไม่มีนิสัย — เพิ่มที่หน้า นิสัย ก่อน")]));
   const target = h("input", { class: "i", id: "gf-n", type: "number", min: "0", step: "any", value: g && g.target != null ? g.target : "" });
-  const unit = h("input", { class: "i", id: "gf-u", maxlength: "20", value: g ? g.unit : "", placeholder: "เช่น เดือน, บาท, กม." });
+  const unit = h("input", { class: "i", id: "gf-u", maxlength: "20", value: g ? g.unit : "", placeholder: "เช่น เดือน, บาท, กก." });
+  const start = h("input", { class: "i", id: "gf-s", type: "number", min: "0", step: "any", value: g && g.start_value != null ? g.start_value : "", placeholder: "เช่น น้ำหนักตอนนี้ 80" });
   const deadline = h("input", { class: "i", id: "gf-d", type: "date", value: g ? g.deadline : "" });
   const note = h("textarea", { class: "i", id: "gf-note", maxlength: "300", rows: "2" }, g ? g.note : "");
   const pBox = h("div", {}, h("label", { class: "f", for: "gf-p" }, "หมวดงาน #"), proj, pl);
   const hBox = h("div", {}, h("label", { class: "f", for: "gf-h" }, "นิสัย"), habit);
   const nBox = h("div", { style: "display:flex;gap:8px" }, h("div", { class: "grow" }, h("label", { class: "f", for: "gf-n" }, "เป้าตัวเลข"), target), h("div", { class: "grow" }, h("label", { class: "f", for: "gf-u" }, "หน่วย"), unit));
-  const sync = () => { pBox.hidden = kind.value !== "tasks"; hBox.hidden = kind.value !== "habit"; nBox.hidden = kind.value !== "number"; };
+  const sBox = h("div", {}, h("label", { class: "f", for: "gf-s" }, "ค่าเริ่มต้น (ไม่บังคับ)"), start,
+    h("p", { class: "muted", style: "font-size:12.5px;margin:4px 0 0" }, "ใส่เมื่อเป้าต้องลดลง เช่น น้ำหนักเริ่ม 80 → เป้า 70 แล้วอัปเดตแค่น้ำหนักที่ชั่งได้ ระบบคิด % ให้เอง"));
+  const sync = () => { pBox.hidden = kind.value !== "tasks"; hBox.hidden = kind.value !== "habit"; nBox.hidden = sBox.hidden = kind.value !== "number"; };
   kind.onchange = sync; sync();
   f.replaceChildren(h("strong", {}, g ? "แก้เป้าหมาย" : "เป้าหมายใหม่"), h("label", { class: "f", for: "gf-t" }, "เป้าหมาย"), title, h("label", { class: "f", for: "gf-a" }, "ด้านของชีวิต"), area,
-    h("label", { class: "f", for: "gf-k" }, "วัดผลยังไง"), kind, pBox, hBox, nBox, h("label", { class: "f", for: "gf-d" }, "กำหนดเสร็จ (ไม่บังคับ)"), deadline, h("label", { class: "f", for: "gf-note" }, "โน้ต (ไม่บังคับ)"), note, err,
+    h("label", { class: "f", for: "gf-k" }, "วัดผลยังไง"), kind, pBox, hBox, nBox, sBox, h("label", { class: "f", for: "gf-d" }, "กำหนดเสร็จ (ไม่บังคับ)"), deadline, h("label", { class: "f", for: "gf-note" }, "โน้ต (ไม่บังคับ)"), note, err,
     h("div", { class: "actions" }, g ? h("button", { class: "btn", type: "button", onclick: async () => { if (!confirm(`ลบเป้าหมาย “${g.title}”?`)) return; try { await api("/api/goals/delete", "POST", { id: g.id }); $("dlg").close(); route(); } catch (e) { fail(e); } } }, "ลบ") : null,
       h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ยกเลิก"), h("button", { class: "btn primary", type: "submit" }, "บันทึก")));
   f.onsubmit = async (e) => {
     e.preventDefault();
     try {
-      await api("/api/goals", "POST", { id: g ? g.id : undefined, title: title.value, area: area.value, kind: kind.value, project: proj.value, habit_id: habit.value ? Number(habit.value) : null, target: target.value, unit: unit.value, deadline: deadline.value, note: note.value });
+      await api("/api/goals", "POST", { id: g ? g.id : undefined, title: title.value, area: area.value, kind: kind.value, project: proj.value, habit_id: habit.value ? Number(habit.value) : null, target: target.value, start_value: start.value, unit: unit.value, deadline: deadline.value, note: note.value });
       $("dlg").close(); toast("บันทึกแล้ว"); route();
     } catch (er) { err.textContent = ERR_TH[er.message] || "บันทึกไม่สำเร็จ"; }
   };
@@ -670,7 +673,7 @@ function goalForm(g) {
 function valueForm(g) {
   const f = $("dlgForm"), err = h("div", { class: "err", role: "alert" });
   const v = h("input", { class: "i", id: "vf-v", type: "number", min: "0", step: "any", value: g.current });
-  f.replaceChildren(h("strong", {}, g.title), h("label", { class: "f", for: "vf-v" }, `ตอนนี้ได้เท่าไร (เป้า ${g.target}${g.unit ? " " + g.unit : ""})`), v, err,
+  f.replaceChildren(h("strong", {}, g.title), h("label", { class: "f", for: "vf-v" }, g.start_value != null && g.target < g.start_value ? `ตอนนี้เท่าไร (เริ่ม ${g.start_value} → เป้า ${g.target}${g.unit ? " " + g.unit : ""})` : `ตอนนี้ได้เท่าไร (เป้า ${g.target}${g.unit ? " " + g.unit : ""})`), v, err,
     h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ยกเลิก"), h("button", { class: "btn primary", type: "submit" }, "บันทึก")));
   f.onsubmit = async (e) => { e.preventDefault(); try { await api("/api/goals/value", "POST", { id: g.id, value: Number(v.value) }); $("dlg").close(); toast("อัปเดตแล้ว"); route(); } catch (er) { err.textContent = ERR_TH[er.message] || "บันทึกไม่สำเร็จ"; } };
   $("dlg").showModal(); v.focus();
