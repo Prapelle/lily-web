@@ -70,6 +70,11 @@
   .cup { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; min-width:0; white-space:nowrap; border-radius:16px; border:1.5px solid #CFE3FA; background:#F4F9FF; font:inherit; font-size:12.5px; font-weight:700; color:#1D6FD1; cursor:pointer; }
   .cup:hover { background:#E6F1FF; } .cup:disabled { opacity:.5; } .cup-ic { font-size:20px; }
   .linkbtn { background:none; border:0; padding:2px 4px; font:inherit; font-size:12.5px; color:var(--accent); cursor:pointer; }
+  .emo-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; margin-bottom:8px; }
+  .emo { display:flex; flex-direction:column; align-items:center; gap:1px; padding:4px 0 6px; border-radius:12px; border:2px solid transparent; background:transparent; font:inherit; font-size:11.5px; font-weight:600; color:var(--ink2); cursor:pointer; min-width:0; }
+  .emo:hover { background:var(--soft); } .emo[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--accent); }
+  .emo span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  .emo-tag { display:flex; flex-direction:column; align-items:center; width:48px; flex:none; } .emo-tag small { font-size:10.5px; color:var(--mute); white-space:nowrap; }
   .diary-row { align-items:flex-start; } .diary-day { padding:8px 0; border-bottom:1px solid var(--line); } .diary-day:last-child { border-bottom:0; }
   .picks { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; }
   .picks .pick { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px 8px; border-radius:14px; border:2px solid transparent; background:transparent; font:inherit; font-size:12px; font-weight:600; color:var(--ink2); cursor:pointer; min-width:0; }
@@ -705,6 +710,18 @@ async function pageProgress() {
 // ---------- อารมณ์ & พลังงาน ----------
 // ---------- น้ำ + ไดอารี่ (18/12/2026) ----------
 const nf = (n) => Number(n || 0).toLocaleString("en-US");
+// อารมณ์ของไดอารี่ 10 แบบ (รูป img/emo-<key>.webp)
+const EMO = [["happy", "มีความสุข"], ["joyful", "สนุก"], ["excited", "ตื่นเต้น"], ["calm", "สงบ"], ["bored", "เบื่อ"], ["tired", "เหนื่อย"], ["anxious", "กังวล"], ["stressed", "เครียด"], ["sad", "เศร้า"], ["sick", "ไม่สบาย"]];
+const EMO_L = Object.fromEntries(EMO);
+const emoPic = (k, size) => (k && EMO_L[k] ? h("img", { src: IMG("emo-" + k), alt: EMO_L[k], title: EMO_L[k], width: String(size), height: String(size), loading: "lazy", style: `width:${size}px;height:${size}px;object-fit:contain;flex:none` }) : null);
+// ตัวเลือกอารมณ์ 10 รูป — กดซ้ำ = เอาออก · คืน { el, get() }
+function emoPicker(init = "") {
+  let cur = init;
+  const el = h("div", { class: "emo-grid", role: "group", "aria-label": "ตอนนี้รู้สึกยังไง" });
+  const draw = () => el.replaceChildren(...EMO.map(([k, l]) => h("button", { type: "button", class: "emo", "aria-pressed": String(cur === k), "aria-label": l, onclick: () => { cur = cur === k ? "" : k; draw(); } }, emoPic(k, 44), h("span", {}, l))));
+  draw();
+  return { el, get: () => cur, reset: () => { cur = ""; draw(); } };
+}
 const hm = (iso) => { const x = new Date(iso); return `${String(x.getHours()).padStart(2, "0")}:${String(x.getMinutes()).padStart(2, "0")}`; };
 function waterCard(w) {
   const body = h("div");
@@ -727,7 +744,8 @@ function waterCard(w) {
 function diaryList(entries, onChange) {
   return h("div", {}, ...entries.map((x) => h("div", { class: "row diary-row" },
     h("span", { class: "muted", style: "width:44px;font-size:12.5px" }, hm(x.created_at)),
-    h("div", { class: "grow", style: "white-space:pre-wrap" }, x.body),
+    x.emo ? h("span", { class: "emo-tag" }, emoPic(x.emo, 34), h("small", {}, EMO_L[x.emo] || "")) : null,
+    h("div", { class: "grow", style: "white-space:pre-wrap" }, x.body || h("span", { class: "muted" }, "—")),
     h("button", { class: "linkbtn", type: "button", "aria-label": "ลบข้อนี้", onclick: async (ev) => {
       const b = ev.currentTarget;
       if (b.dataset.arm !== "1") { b.dataset.arm = "1"; b.textContent = "ยืนยันลบ"; setTimeout(() => { b.dataset.arm = ""; b.textContent = "×"; }, 3000); return; }
@@ -737,17 +755,18 @@ function diaryList(entries, onChange) {
 function diaryCard(day, entries) {
   const list = h("div"), err = h("div", { class: "err" });
   const ta = h("textarea", { class: "i", rows: "2", maxlength: "500", placeholder: "วันนี้มีอะไรพิเศษ หรือรู้สึกยังไง…", "aria-label": "ไดอารี่วันนี้" });
+  const ep = emoPicker();
   let items = entries;
   const reload = async () => { try { items = (await api("/api/daily?day=" + day)).diary; draw(); } catch (e) { fail(e); } };
   const draw = () => list.replaceChildren(items.length ? diaryList(items, reload) : h("p", { class: "muted", style: "margin:6px 0 0" }, "ยังไม่ได้จดวันนี้ · LINE: “ไดอารี่ …”"));
   draw();
   const save = async (ev) => {
-    if (!ta.value.trim()) return;
+    if (!ta.value.trim() && !ep.get()) { err.textContent = "เลือกอารมณ์ หรือพิมพ์อะไรสักหน่อย"; return; }
     const b = ev.currentTarget; b.disabled = true; err.textContent = "";
-    try { await api("/api/diary", "POST", { day, body: ta.value }); ta.value = ""; await reload(); toast("จดแล้ว 📔"); } catch (e) { err.textContent = e.message === "too_long" ? "ยาวเกิน 500 ตัวอักษร" : "บันทึกไม่สำเร็จ"; }
+    try { await api("/api/diary", "POST", { day, body: ta.value, emo: ep.get() }); ta.value = ""; ep.reset(); await reload(); toast("จดแล้ว 📔"); } catch (e) { err.textContent = e.message === "too_long" ? "ยาวเกิน 500 ตัวอักษร" : "บันทึกไม่สำเร็จ"; }
     b.disabled = false;
   };
-  return card("📔 ไดอารี่วันนี้", items.length ? `${items.length} ข้อ` : "", ta, err,
+  return card("📔 ไดอารี่วันนี้", items.length ? `${items.length} ข้อ` : "", h("p", { class: "muted", style: "margin:0 0 6px;font-size:13px" }, "ตอนนี้รู้สึกยังไง"), ep.el, ta, err,
     h("div", { class: "actions", style: "margin-top:8px" }, h("button", { class: "btn primary sm", type: "button", onclick: save }, "จด")), list);
 }
 
@@ -775,7 +794,7 @@ async function pageMood() {
       h("div", { class: "card" }, h("span", { class: "muted" }, "ดื่มน้ำครบ"), h("b", {}, `${waterOk} วัน`)),
       h("div", { class: "card" }, h("span", { class: "muted" }, "แท็กบ่อยสุด"), h("b", { style: "font-size:18px" }, top[0] ? `${top[0][0]} ×${top[0][1]}` : "—"))),
     h("div", { class: "grid" }, card("อารมณ์รายวัน", "สีเขียว = ดี · แดง = แย่", gridOf("mood")), card("พลังงานรายวัน", "1 หมดแรง – 5 เต็มที่", gridOf("energy"))),
-    h("div", { style: "height:16px" }), card("อะไรเกิดขึ้นบ้าง", "1 ช่อง = 1 วัน สีบอกว่าวันนั้นรู้สึกยังไง", ...(tagRows.length ? tagRows : [h("p", { class: "muted" }, "ยังไม่มีแท็กในเดือนนี้")])), h("div", { style: "height:16px" }), card("📔 ไดอารี่เดือนนี้", `${(w.diary || []).length} ข้อ · กดวันในตารางเพื่อเพิ่ม/ลบ`, ...((w.diary || []).length ? [...diaryBy.keys()].sort().reverse().map((dy) => h("div", { class: "diary-day" }, h("b", {}, `${DOW[dowOf(dy)]} ${thd(dy)}`), ...diaryBy.get(dy).map((x) => h("p", { style: "margin:4px 0 0;white-space:pre-wrap" }, "• " + x.body)))) : [h("p", { class: "muted" }, "ยังไม่มีไดอารี่เดือนนี้ — จดที่แดชบอร์ด หรือพิมพ์ใน LINE “ไดอารี่ …”")])));
+    h("div", { style: "height:16px" }), card("อะไรเกิดขึ้นบ้าง", "1 ช่อง = 1 วัน สีบอกว่าวันนั้นรู้สึกยังไง", ...(tagRows.length ? tagRows : [h("p", { class: "muted" }, "ยังไม่มีแท็กในเดือนนี้")])), h("div", { style: "height:16px" }), card("📔 ไดอารี่เดือนนี้", `${(w.diary || []).length} ข้อ · กดวันในตารางเพื่อเพิ่ม/ลบ`, ...((w.diary || []).length ? [...diaryBy.keys()].sort().reverse().map((dy) => h("div", { class: "diary-day" }, h("b", {}, `${DOW[dowOf(dy)]} ${thd(dy)}`), ...diaryBy.get(dy).map((x) => h("div", { style: "display:flex;gap:8px;align-items:center;margin-top:6px" }, emoPic(x.emo, 30), h("span", { style: "white-space:pre-wrap" }, x.emo ? `${EMO_L[x.emo]}${x.body ? " · " + x.body : ""}` : x.body))))) : [h("p", { class: "muted" }, "ยังไม่มีไดอารี่เดือนนี้ — จดที่แดชบอร์ด หรือพิมพ์ใน LINE “ไดอารี่ …”")])));
 }
 function dayForm(day, cur, tags, diary = []) {
   const f = $("dlgForm"), sel = { energy: cur?.energy ?? null, mood: cur?.mood ?? null, tags: new Set(cur?.tags || []) }, err = h("div", { class: "err" });
@@ -785,12 +804,13 @@ function dayForm(day, cur, tags, diary = []) {
   let changed = false;
   const diaryBox = diaryList(diary, () => { changed = true; $("dlg").close(); route(); });
   const diaryIn = h("textarea", { class: "i", rows: "2", maxlength: "500", id: "df-diary", placeholder: "เพิ่มข้อใหม่ (ไม่บังคับ)" });
+  const dep = emoPicker();
   f.replaceChildren(h("strong", {}, `บันทึก ${DOW[dowOf(day)]} ${thd(day)}`), h("label", { class: "f" }, "อารมณ์"), scale("mood", MOOD, [5, 4, 3, 2, 1]), h("label", { class: "f" }, "พลังงานตอนเช้า"), scale("energy", ENERGY, [1, 2, 3, 4, 5]),
     h("label", { class: "f" }, "แท็ก"), tagBox, h("label", { class: "f", for: "df-note" }, "โน้ต"), note,
-    h("label", { class: "f", for: "df-diary" }, "📔 ไดอารี่วันนี้"), diaryBox, diaryIn,
+    h("label", { class: "f", for: "df-diary" }, "📔 ไดอารี่วันนี้"), diaryBox, dep.el, diaryIn,
     cur?.advice ? h("p", { class: "advice", style: "margin-top:10px;font-size:13.5px" }, "💡 " + cur.advice) : null, err,
     h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ยกเลิก"), h("button", { class: "btn primary", type: "submit" }, "บันทึก")));
-  f.onsubmit = async (e) => { e.preventDefault(); try { await api("/api/wellbeing/day", "POST", { day, mood: sel.mood, energy: sel.energy, tags: [...sel.tags], note: note.value }); if (diaryIn.value.trim()) await api("/api/diary", "POST", { day, body: diaryIn.value }); $("dlg").close(); toast("บันทึกแล้ว"); route(); } catch (er) { err.textContent = "บันทึกไม่สำเร็จ"; } };
+  f.onsubmit = async (e) => { e.preventDefault(); try { await api("/api/wellbeing/day", "POST", { day, mood: sel.mood, energy: sel.energy, tags: [...sel.tags], note: note.value }); if (diaryIn.value.trim() || dep.get()) await api("/api/diary", "POST", { day, body: diaryIn.value, emo: dep.get() }); $("dlg").close(); toast("บันทึกแล้ว"); route(); } catch (er) { err.textContent = "บันทึกไม่สำเร็จ"; } };
   $("dlg").showModal();
 }
 
