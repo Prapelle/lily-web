@@ -75,7 +75,16 @@
   .emo:hover { background:var(--soft); } .emo[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--accent); }
   .emo span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
   .emo-tag { display:flex; flex-direction:column; align-items:center; width:48px; flex:none; } .emo-tag small { font-size:10.5px; color:var(--mute); white-space:nowrap; }
-  .diary-row { align-items:flex-start; } .diary-day { padding:8px 0; border-bottom:1px solid var(--line); } .diary-day:last-child { border-bottom:0; }
+  .diary-row { align-items:flex-start; }
+  .diary-in { display:flex; gap:8px; align-items:flex-end; } .diary-in textarea { flex:1; min-height:44px; resize:vertical; } .diary-in .btn { flex:none; }
+  /* ---- จัดขนาดใหม่ 18/12/2026 ---- */
+  .grid.dash { display:block; columns:3 300px; column-gap:16px; }
+  .grid.dash > * { break-inside:avoid; margin:0 0 16px; display:block; width:100%; }
+  .stat { grid-template-columns:repeat(auto-fit, minmax(130px,1fr)); gap:10px; }
+  .stat .card { padding:12px 16px; } .stat .card h2 { font-size:13px; font-weight:500; color:var(--mute); margin:0 0 2px; } .stat .card b { font-size:22px; }
+  .goal-row { display:grid; grid-template-columns:auto minmax(0,1.3fr) minmax(0,1fr) auto; gap:8px 14px; }
+  .goal-a { display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap; }
+  .ptile { gap:14px; } .ptile b { font-size:22px; } .diary-day { padding:8px 0; border-bottom:1px solid var(--line); } .diary-day:last-child { border-bottom:0; }
   .picks { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; }
   .picks .pick { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px 8px; border-radius:14px; border:2px solid transparent; background:transparent; font:inherit; font-size:12px; font-weight:600; color:var(--ink2); cursor:pointer; min-width:0; }
   .picks .pick:hover { background:var(--soft); }
@@ -171,7 +180,25 @@
     .nav { flex-direction:column; gap:2px; font-size:11px; padding:6px 2px; min-width:50px; width:auto; flex:1 1 0; white-space:nowrap; align-items:center; }
     main { padding:16px 14px 110px; }
     h1 { font-size:22px; }
-    .fab { bottom:92px; }
+    .fab { bottom:92px; width:50px; height:50px; font-size:26px; }
+    .card { padding:14px 14px; border-radius:16px; }
+    .grid, .grid.dash { gap:12px; } .grid.dash > * { margin-bottom:12px; }
+    .stat { grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+    .stat .card { padding:10px 12px; } .stat .card h2 { font-size:11.5px; line-height:1.3; } .stat .card b { font-size:18px; }
+    .goal-row { grid-template-columns:auto minmax(0,1fr); }
+    .goal-row .goal-p { grid-column:2; } .goal-row .goal-a { grid-column:2; justify-content:flex-start; }
+    .ptiles { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+    .ptile { flex-direction:column; align-items:flex-start; gap:8px; } .ptile b { font-size:18px; }
+    .ptile .ring { width:56px; height:56px; } .ptile .ring svg { width:56px; height:56px; } .ptile .ring span { font-size:12.5px; }
+    .areas { grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
+    button.area.photo { aspect-ratio:2/1; }
+    .hgrid { grid-template-columns:minmax(84px,1.4fr) repeat(7, minmax(0,1fr)) 40px; gap:4px; min-width:0; font-size:13px; }
+    .hgrid .cell { height:30px; border-radius:8px; }
+    .cal { min-width:0; } .cal > div { min-height:72px; padding:3px; gap:2px; }
+    .cal .num { font-size:12px; width:20px; height:20px; } .cal .dow { font-size:11px; }
+    .ev { font-size:9.5px; padding:1px 3px; border-radius:4px; }
+    .scale button { min-height:34px; padding:0 10px; font-size:13px; }
+    .water-now { font-size:30px; }
     .kgrid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
   }
 </style>
@@ -395,7 +422,7 @@ async function pageDash() {
     ...db.items.map((i) => h("div", { class: "row" }, h("a", { class: "grow", href: i.href, target: "_blank", rel: "noopener" }, i.title), h("span", { class: "muted" }, i.sub || ""))),
     d.sources.dashboardError ? h("p", { class: "err" }, "อ่าน Dashboard ไม่ได้: " + d.sources.dashboardError) : null);
   box.replaceChildren(h("section", { class: "hero", "aria-label": "ทักทาย" }, head("สวัสดีจ้า", `${DOW[dowOf(d.today)]} ${thd(d.today)} ${Number(d.today.slice(0, 4)) + 543}`)),
-    h("div", { class: "grid" }, energyCard, moodCard, dl ? waterCard(dl.water) : null, dl ? diaryCard(dl.day, dl.diary) : null, card("งานวันนี้", `${d.tasks.length} งาน`, taskList), card("นัดและงานจากแหล่งอื่น", d.agenda.length ? `${d.agenda.length} รายการ` : "Google · Dashboard", agenda), card("นิสัยวันนี้", "", habits), gl ? goalsMini(gl) : null, pg ? areasMini(pg) : null, dash));
+    h("div", { class: "grid dash" }, energyCard, moodCard, dl ? waterCard(dl.water) : null, dl ? diaryCard(dl.day, dl.diary) : null, card("งานวันนี้", `${d.tasks.length} งาน`, taskList), card("นัดและงานจากแหล่งอื่น", d.agenda.length ? `${d.agenda.length} รายการ` : "Google · Dashboard", agenda), card("นิสัยวันนี้", "", habits), gl ? goalsMini(gl) : null, pg ? areasMini(pg) : null, dash));
 }
 
 // ---------- แผน (ปฏิทินรวม) ----------
@@ -624,13 +651,13 @@ async function pageGoals() {
   const list = (st.goalTab === "active" ? active : st.goalTab === "done" ? done : all).filter((g) => st.goalArea === "all" || g.area === st.goalArea);
   const rows = h("section", { class: "card" }, ...list.map((g) => {
     const a = AREA[g.area] || [];
-    return h("div", { class: "row", style: "flex-wrap:wrap;gap:12px" },
+    return h("div", { class: "row goal-row" },
       h("button", { class: "chk" + (g.done ? " on" : ""), "aria-pressed": String(g.done), "aria-label": (g.done ? "ยกเลิกสำเร็จ: " : "ทำสำเร็จ: ") + g.title, onclick: async () => { try { await api("/api/goals/done", "POST", { id: g.id, done: !g.done }); if (!g.done) toast("สำเร็จแล้ว 🎉"); route(); } catch (e) { fail(e); } } }, g.done ? "✓" : ""),
-      h("div", { class: "grow", style: "min-width:200px" }, h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, h("span", { style: g.done ? "text-decoration:line-through;color:var(--mute)" : "font-weight:600" }, g.title), areaPill(g.area)),
+      h("div", { class: "grow goal-t" }, h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, h("span", { style: g.done ? "text-decoration:line-through;color:var(--mute)" : "font-weight:600" }, g.title), areaPill(g.area)),
         h("div", { class: "muted" }, `${deadlineText(g.deadline)} · ${g.link}`)),
-      h("div", { style: "flex:1 1 160px;min-width:140px" }, h("div", { style: "display:flex;justify-content:space-between;font-size:13px" }, h("span", { class: "muted" }, g.progress_text), h("b", {}, g.pct + "%")), bar(g.pct, a[3])),
-      g.kind === "number" && !g.done ? h("button", { class: "btn sm", onclick: () => valueForm(g) }, "อัปเดตตัวเลข") : null,
-      h("button", { class: "btn sm", onclick: () => goalForm(g) }, "แก้ไข"));
+      h("div", { class: "goal-p" }, h("div", { style: "display:flex;justify-content:space-between;gap:8px;font-size:13px" }, h("span", { class: "muted" }, g.progress_text), h("b", {}, g.pct + "%")), bar(g.pct, a[3])),
+      h("div", { class: "goal-a" }, g.kind === "number" && !g.done ? h("button", { class: "btn sm", onclick: () => valueForm(g) }, "อัปเดตตัวเลข") : null,
+        h("button", { class: "btn sm", onclick: () => goalForm(g) }, "แก้ไข")));
   }), list.length ? null : h("p", { class: "center" }, all.length ? "ไม่มีเป้าหมายในมุมนี้" : "ยังไม่มีเป้าหมาย — กด “+ เป้าหมายใหม่” แล้วเลือกด้านของชีวิตกับวิธีวัดผล"));
   const areaChip = st.goalArea !== "all" ? h("button", { class: "btn sm", onclick: () => { st.goalArea = "all"; route(); } }, `ด้าน: ${AREA[st.goalArea][0]} ✕`) : null;
   $("page").replaceChildren(head("เป้าหมาย", "เป้าหมายส่วนตัว 6 ด้านของชีวิต · ผูกกับงานและนิสัย · เป้าบริษัทอยู่ใน Dashboard", h("button", { class: "btn primary sm", onclick: () => goalForm(null) }, "+ เป้าหมายใหม่")),
@@ -736,7 +763,7 @@ const emoPic = (k, size) => (k && EMO_L[k] ? h("img", { src: IMG("emo-" + k), al
 function emoPicker(init = "") {
   let cur = init;
   const el = h("div", { class: "emo-grid", role: "group", "aria-label": "ตอนนี้รู้สึกยังไง" });
-  const draw = () => el.replaceChildren(...EMO.map(([k, l]) => h("button", { type: "button", class: "emo", "aria-pressed": String(cur === k), "aria-label": l, onclick: () => { cur = cur === k ? "" : k; draw(); } }, emoPic(k, 44), h("span", {}, l))));
+  const draw = () => el.replaceChildren(...EMO.map(([k, l]) => h("button", { type: "button", class: "emo", "aria-pressed": String(cur === k), "aria-label": l, onclick: () => { cur = cur === k ? "" : k; draw(); } }, emoPic(k, 38), h("span", {}, l))));
   draw();
   return { el, get: () => cur, reset: () => { cur = ""; draw(); } };
 }
@@ -784,8 +811,8 @@ function diaryCard(day, entries) {
     try { await api("/api/diary", "POST", { day, body: ta.value, emo: ep.get() }); ta.value = ""; ep.reset(); await reload(); toast("จดแล้ว 📔"); } catch (e) { err.textContent = e.message === "too_long" ? "ยาวเกิน 500 ตัวอักษร" : "บันทึกไม่สำเร็จ"; }
     b.disabled = false;
   };
-  return card("📔 ไดอารี่วันนี้", items.length ? `${items.length} ข้อ` : "", h("p", { class: "muted", style: "margin:0 0 6px;font-size:13px" }, "ตอนนี้รู้สึกยังไง"), ep.el, ta, err,
-    h("div", { class: "actions", style: "margin-top:8px" }, h("button", { class: "btn primary sm", type: "button", onclick: save }, "จด")), list);
+  return card("📔 ไดอารี่วันนี้", items.length ? `${items.length} ข้อ` : "", h("p", { class: "muted", style: "margin:0 0 6px;font-size:13px" }, "ตอนนี้รู้สึกยังไง"), ep.el,
+    h("div", { class: "diary-in" }, ta, h("button", { class: "btn primary sm", type: "button", onclick: save }, "จด")), err, list);
 }
 
 async function pageMood() {
