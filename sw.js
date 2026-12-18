@@ -1,6 +1,6 @@
 // Service worker แบบเรียบง่าย: เก็บเปลือกหน้าเว็บไว้เปิดเร็ว/ติดตั้งเป็นแอปได้
 // ไม่เก็บข้อมูลงานและไม่แตะคำขอไป API ใด ๆ (ข้อมูลต้องสดและมาจากเซิร์ฟเวอร์เสมอ)
-const CACHE = "lily-shell-v14";
+const CACHE = "lily-shell-v15";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./logo.png"];
 
 self.addEventListener("install", (e) => {
@@ -16,8 +16,10 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return; // API / Google ผ่านเครือข่ายตามปกติ
   // network-first: ได้หน้าเวอร์ชันล่าสุดเสมอ ออฟไลน์ค่อยใช้ของที่เก็บไว้
+  // หน้าเว็บ/สคริปต์: ข้ามแคช HTTP ของเบราว์เซอร์ (GitHub Pages ตั้งไว้ 10 นาที) ไม่งั้นแก้เว็บแล้วยังเห็นของเก่า · รูปใช้แคชปกติ
+  const fresh = req.mode === "navigate" || /\.(html|js|webmanifest)$|\/$/.test(url.pathname);
   e.respondWith(
-    fetch(req)
+    fetch(req, fresh ? { cache: "no-cache" } : undefined)
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy));
