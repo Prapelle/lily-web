@@ -60,6 +60,17 @@
   .scale { display:flex; flex-wrap:wrap; gap:6px; }
   .scale button { min-height:38px; padding:0 12px; border-radius:99px; border:2px solid var(--line2); background:var(--card); font-weight:600; font-size:13.5px; }
   .scale button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--accent); }
+  .water-top { display:flex; align-items:baseline; gap:4px; flex-wrap:wrap; }
+  .water-now { font-size:34px; line-height:1; color:#1D6FD1; font-variant-numeric:tabular-nums; }
+  .water-pct { margin-left:auto; font-weight:700; font-size:13px; color:#1D6FD1; background:#E6F1FF; padding:3px 10px; border-radius:99px; }
+  .water-pct.ok { color:#15803D; background:#DCFCE7; }
+  .water-bar { height:12px; border-radius:99px; background:#E6F1FF; overflow:hidden; margin:10px 0 12px; }
+  .water-bar span { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#60B5F5,#2C7EE0); transition:width .4s; }
+  .water-cups { display:grid; grid-template-columns:repeat(auto-fit,minmax(72px,1fr)); gap:8px; }
+  .cup { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; min-width:0; white-space:nowrap; border-radius:16px; border:1.5px solid #CFE3FA; background:#F4F9FF; font:inherit; font-size:12.5px; font-weight:700; color:#1D6FD1; cursor:pointer; }
+  .cup:hover { background:#E6F1FF; } .cup:disabled { opacity:.5; } .cup-ic { font-size:20px; }
+  .linkbtn { background:none; border:0; padding:2px 4px; font:inherit; font-size:12.5px; color:var(--accent); cursor:pointer; }
+  .diary-row { align-items:flex-start; } .diary-day { padding:8px 0; border-bottom:1px solid var(--line); } .diary-day:last-child { border-bottom:0; }
   .picks { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; }
   .picks .pick { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px 8px; border-radius:14px; border:2px solid transparent; background:transparent; font:inherit; font-size:12px; font-weight:600; color:var(--ink2); cursor:pointer; min-width:0; }
   .picks .pick:hover { background:var(--soft); }
@@ -323,7 +334,7 @@ const srcPill = (src) => (src === "google" ? h("span", { class: "pill p-g" }, "G
 
 // ---------- แดชบอร์ด ----------
 async function pageDash() {
-  const [d, gl, pg] = await Promise.all([api("/api/today?" + kindsQ()), api("/api/goals").catch(() => null), api("/api/progress").catch(() => null)]);
+  const [d, gl, pg, dl] = await Promise.all([api("/api/today?" + kindsQ()), api("/api/goals").catch(() => null), api("/api/progress").catch(() => null), api("/api/daily").catch(() => null)]);
   const box = $("page");
   const energyCard = card("LILY แนะนำเช้านี้", thd(d.today),
     d.advice ? h("p", { class: "advice" }, "💡 " + d.advice) : h("p", { class: "muted" }, "เช้านี้พลังงานเป็นยังไงบ้าง? เลือกแล้วลิลลี่จะแนะนำวันนี้ให้"),
@@ -367,7 +378,7 @@ async function pageDash() {
     ...db.items.map((i) => h("div", { class: "row" }, h("a", { class: "grow", href: i.href, target: "_blank", rel: "noopener" }, i.title), h("span", { class: "muted" }, i.sub || ""))),
     d.sources.dashboardError ? h("p", { class: "err" }, "อ่าน Dashboard ไม่ได้: " + d.sources.dashboardError) : null);
   box.replaceChildren(h("section", { class: "hero", "aria-label": "ทักทาย" }, head("สวัสดีจ้า", `${DOW[dowOf(d.today)]} ${thd(d.today)} ${Number(d.today.slice(0, 4)) + 543}`)),
-    h("div", { class: "grid" }, energyCard, moodCard, card("งานวันนี้", `${d.tasks.length} งาน`, taskList), card("นัดและงานจากแหล่งอื่น", "Google · Dashboard", agenda), card("นิสัยวันนี้", "", habits), gl ? goalsMini(gl) : null, pg ? areasMini(pg) : null, dash));
+    h("div", { class: "grid" }, energyCard, moodCard, dl ? waterCard(dl.water) : null, dl ? diaryCard(dl.day, dl.diary) : null, card("งานวันนี้", `${d.tasks.length} งาน`, taskList), card("นัดและงานจากแหล่งอื่น", "Google · Dashboard", agenda), card("นิสัยวันนี้", "", habits), gl ? goalsMini(gl) : null, pg ? areasMini(pg) : null, dash));
 }
 
 // ---------- แผน (ปฏิทินรวม) ----------
@@ -692,16 +703,66 @@ async function pageProgress() {
 }
 
 // ---------- อารมณ์ & พลังงาน ----------
+// ---------- น้ำ + ไดอารี่ (18/12/2026) ----------
+const nf = (n) => Number(n || 0).toLocaleString("en-US");
+const hm = (iso) => { const x = new Date(iso); return `${String(x.getHours()).padStart(2, "0")}:${String(x.getMinutes()).padStart(2, "0")}`; };
+function waterCard(w) {
+  const body = h("div");
+  const draw = (w) => {
+    const last = w.logs[w.logs.length - 1];
+    body.replaceChildren(
+      h("div", { class: "water-top" }, h("b", { class: "water-now" }, nf(w.total)), h("span", { class: "muted" }, ` / ${nf(w.goal)} มล.`), h("span", { class: "water-pct" + (w.done ? " ok" : "") }, w.done ? "ครบแล้ว ✅" : w.pct + "%")),
+      h("div", { class: "water-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(w.goal), "aria-valuenow": String(w.total), "aria-label": "น้ำวันนี้" }, h("span", { style: `width:${w.pct}%` })),
+      h("div", { class: "water-cups", style: `grid-template-columns:repeat(${w.cups.length <= 4 ? w.cups.length : 3},minmax(0,1fr))` }, ...w.cups.map((c) => h("button", { type: "button", class: "cup", "aria-label": `ดื่มน้ำ ${c} มล.`, onclick: async (ev) => {
+        ev.currentTarget.disabled = true;
+        try { const r = await api("/api/water", "POST", { ml: c }); draw(r); toast(r.reached ? "🎉 ครบเป้าวันนี้แล้ว เช็กนิสัย “ดื่มน้ำครบ” ให้แล้ว" : `+${c} มล.`); } catch (e) { fail(e); draw(w); }
+      } }, h("span", { class: "cup-ic", "aria-hidden": "true" }, "💧"), `${c} มล.`))),
+      h("div", { class: "muted", style: "display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12.5px" },
+        h("span", {}, w.done ? "ครบเป้า = เช็กนิสัย “ดื่มน้ำครบ” แล้ว" : `อีก ${nf(w.goal - w.total)} มล. · LINE: “น้ำ 300”`),
+        last ? h("button", { class: "linkbtn", type: "button", onclick: async () => { try { draw(await api("/api/water/delete", "POST", { id: last.id })); toast(`ลบ ${last.ml} มล. แล้ว`); } catch (e) { fail(e); } } }, `↩ ลบ ${last.ml} มล. (${hm(last.created_at)})`) : null));
+  };
+  draw(w);
+  return card("💧 ดื่มน้ำวันนี้", h("a", { href: "#settings" }, "ตั้งเป้า"), body);
+}
+function diaryList(entries, onChange) {
+  return h("div", {}, ...entries.map((x) => h("div", { class: "row diary-row" },
+    h("span", { class: "muted", style: "width:44px;font-size:12.5px" }, hm(x.created_at)),
+    h("div", { class: "grow", style: "white-space:pre-wrap" }, x.body),
+    h("button", { class: "linkbtn", type: "button", "aria-label": "ลบข้อนี้", onclick: async (ev) => {
+      const b = ev.currentTarget;
+      if (b.dataset.arm !== "1") { b.dataset.arm = "1"; b.textContent = "ยืนยันลบ"; setTimeout(() => { b.dataset.arm = ""; b.textContent = "×"; }, 3000); return; }
+      try { await api("/api/diary/delete", "POST", { id: x.id }); onChange(); } catch (e) { fail(e); }
+    } }, "×"))));
+}
+function diaryCard(day, entries) {
+  const list = h("div"), err = h("div", { class: "err" });
+  const ta = h("textarea", { class: "i", rows: "2", maxlength: "500", placeholder: "วันนี้มีอะไรพิเศษ หรือรู้สึกยังไง…", "aria-label": "ไดอารี่วันนี้" });
+  let items = entries;
+  const reload = async () => { try { items = (await api("/api/daily?day=" + day)).diary; draw(); } catch (e) { fail(e); } };
+  const draw = () => list.replaceChildren(items.length ? diaryList(items, reload) : h("p", { class: "muted", style: "margin:6px 0 0" }, "ยังไม่ได้จดวันนี้ · LINE: “ไดอารี่ …”"));
+  draw();
+  const save = async (ev) => {
+    if (!ta.value.trim()) return;
+    const b = ev.currentTarget; b.disabled = true; err.textContent = "";
+    try { await api("/api/diary", "POST", { day, body: ta.value }); ta.value = ""; await reload(); toast("จดแล้ว 📔"); } catch (e) { err.textContent = e.message === "too_long" ? "ยาวเกิน 500 ตัวอักษร" : "บันทึกไม่สำเร็จ"; }
+    b.disabled = false;
+  };
+  return card("📔 ไดอารี่วันนี้", items.length ? `${items.length} ข้อ` : "", ta, err,
+    h("div", { class: "actions", style: "margin-top:8px" }, h("button", { class: "btn primary sm", type: "button", onclick: save }, "จด")), list);
+}
+
 async function pageMood() {
   const today = todayStr(), cur = new Date(today.slice(0, 8) + "01T00:00:00Z"); cur.setUTCMonth(cur.getUTCMonth() + st.moodMonth);
   const first = cur.toISOString().slice(0, 10), last = new Date(Date.UTC(cur.getUTCFullYear(), cur.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
   const w = await api(`/api/wellbeing?from=${first}&to=${last}`);
   const by = new Map(w.days.map((d) => [d.day, d])), days = []; for (let x = first; x <= last; x = addDays(x, 1)) days.push(x);
+  const diaryBy = new Map(); for (const x of w.diary || []) { if (!diaryBy.has(x.day)) diaryBy.set(x.day, []); diaryBy.get(x.day).push(x); }
+  const waterOk = (w.water || []).filter((x) => x.total >= (w.waterGoal || 2000)).length;
   const tags = w.tags || TAGS_DEFAULT;
   const logged = w.days.filter((d) => d.mood), avg = (k) => { const v = w.days.filter((d) => d[k]); return v.length ? (v.reduce((s, d) => s + d[k], 0) / v.length).toFixed(1) : "—"; };
   const tagCount = new Map(); for (const d of w.days) for (const t of d.tags) tagCount.set(t, (tagCount.get(t) || 0) + 1);
   const top = [...tagCount.entries()].sort((a, b) => b[1] - a[1]);
-  const gridOf = (k) => h("div", { class: "mgrid" }, ...days.map((x) => { const v = by.get(x)?.[k]; return h("button", { class: v ? "m" + v : "", disabled: x > today, title: `${thd(x)}${v ? " · " + (k === "mood" ? MOOD[v] : ENERGY[v]) : ""}`, onclick: () => dayForm(x, by.get(x), tags), style: x === today ? "outline:2px solid var(--accent);outline-offset:1px" : "" }, String(Number(x.slice(8)))); }));
+  const gridOf = (k) => h("div", { class: "mgrid" }, ...days.map((x) => { const v = by.get(x)?.[k]; return h("button", { class: v ? "m" + v : "", disabled: x > today, title: `${thd(x)}${v ? " · " + (k === "mood" ? MOOD[v] : ENERGY[v]) : ""}`, onclick: () => dayForm(x, by.get(x), tags, diaryBy.get(x) || []), style: x === today ? "outline:2px solid var(--accent);outline-offset:1px" : "" }, String(Number(x.slice(8)))); }));
   const tagRows = top.map(([t, n]) => {
     const ds = w.days.filter((d) => d.tags.includes(t) && d.mood);
     return h("div", { class: "row" }, h("span", { style: "width:110px" }, t), h("div", { class: "grow", style: "display:flex;gap:3px;flex-wrap:wrap" }, ...ds.map((d) => h("span", { class: "m" + d.mood, title: thd(d.day), style: "width:22px;height:18px;border-radius:5px;display:inline-block" }))), h("b", {}, `${n} วัน`));
@@ -711,20 +772,25 @@ async function pageMood() {
       h("button", { class: "btn sm", "aria-label": "เดือนถัดไป", disabled: st.moodMonth >= 0, onclick: () => { st.moodMonth++; route(); } }, "›")),
     h("div", { class: "stat" }, h("div", { class: "card" }, h("span", { class: "muted" }, "บันทึกแล้ว"), h("b", {}, `${logged.length} / ${days.length} วัน`)),
       h("div", { class: "card" }, h("span", { class: "muted" }, "อารมณ์เฉลี่ย"), h("b", {}, avg("mood"))), h("div", { class: "card" }, h("span", { class: "muted" }, "พลังงานเฉลี่ย"), h("b", {}, avg("energy"))),
+      h("div", { class: "card" }, h("span", { class: "muted" }, "ดื่มน้ำครบ"), h("b", {}, `${waterOk} วัน`)),
       h("div", { class: "card" }, h("span", { class: "muted" }, "แท็กบ่อยสุด"), h("b", { style: "font-size:18px" }, top[0] ? `${top[0][0]} ×${top[0][1]}` : "—"))),
     h("div", { class: "grid" }, card("อารมณ์รายวัน", "สีเขียว = ดี · แดง = แย่", gridOf("mood")), card("พลังงานรายวัน", "1 หมดแรง – 5 เต็มที่", gridOf("energy"))),
-    h("div", { style: "height:16px" }), card("อะไรเกิดขึ้นบ้าง", "1 ช่อง = 1 วัน สีบอกว่าวันนั้นรู้สึกยังไง", ...(tagRows.length ? tagRows : [h("p", { class: "muted" }, "ยังไม่มีแท็กในเดือนนี้")])));
+    h("div", { style: "height:16px" }), card("อะไรเกิดขึ้นบ้าง", "1 ช่อง = 1 วัน สีบอกว่าวันนั้นรู้สึกยังไง", ...(tagRows.length ? tagRows : [h("p", { class: "muted" }, "ยังไม่มีแท็กในเดือนนี้")])), h("div", { style: "height:16px" }), card("📔 ไดอารี่เดือนนี้", `${(w.diary || []).length} ข้อ · กดวันในตารางเพื่อเพิ่ม/ลบ`, ...((w.diary || []).length ? [...diaryBy.keys()].sort().reverse().map((dy) => h("div", { class: "diary-day" }, h("b", {}, `${DOW[dowOf(dy)]} ${thd(dy)}`), ...diaryBy.get(dy).map((x) => h("p", { style: "margin:4px 0 0;white-space:pre-wrap" }, "• " + x.body)))) : [h("p", { class: "muted" }, "ยังไม่มีไดอารี่เดือนนี้ — จดที่แดชบอร์ด หรือพิมพ์ใน LINE “ไดอารี่ …”")])));
 }
-function dayForm(day, cur, tags) {
+function dayForm(day, cur, tags, diary = []) {
   const f = $("dlgForm"), sel = { energy: cur?.energy ?? null, mood: cur?.mood ?? null, tags: new Set(cur?.tags || []) }, err = h("div", { class: "err" });
   const scale = (k, labels, order) => h("div", { class: "picks", role: "group", "aria-label": k === "mood" ? "อารมณ์" : "พลังงาน" }, ...order.map((v) => picBtn(k, v, labels[v], sel[k] === v, (ev) => { sel[k] = sel[k] === v ? null : v; ev.currentTarget.parentElement.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(order[i] === sel[k]))); }, 44)));
   const tagBox = h("div", { class: "scale" }); const drawT = () => tagBox.replaceChildren(...tags.map((t) => h("button", { type: "button", "aria-pressed": String(sel.tags.has(t)), onclick: () => { sel.tags.has(t) ? sel.tags.delete(t) : sel.tags.add(t); drawT(); } }, t))); drawT();
   const note = h("textarea", { class: "i", rows: "3", maxlength: "500", id: "df-note" }); note.value = cur?.note || "";
+  let changed = false;
+  const diaryBox = diaryList(diary, () => { changed = true; $("dlg").close(); route(); });
+  const diaryIn = h("textarea", { class: "i", rows: "2", maxlength: "500", id: "df-diary", placeholder: "เพิ่มข้อใหม่ (ไม่บังคับ)" });
   f.replaceChildren(h("strong", {}, `บันทึก ${DOW[dowOf(day)]} ${thd(day)}`), h("label", { class: "f" }, "อารมณ์"), scale("mood", MOOD, [5, 4, 3, 2, 1]), h("label", { class: "f" }, "พลังงานตอนเช้า"), scale("energy", ENERGY, [1, 2, 3, 4, 5]),
     h("label", { class: "f" }, "แท็ก"), tagBox, h("label", { class: "f", for: "df-note" }, "โน้ต"), note,
+    h("label", { class: "f", for: "df-diary" }, "📔 ไดอารี่วันนี้"), diaryBox, diaryIn,
     cur?.advice ? h("p", { class: "advice", style: "margin-top:10px;font-size:13.5px" }, "💡 " + cur.advice) : null, err,
     h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ยกเลิก"), h("button", { class: "btn primary", type: "submit" }, "บันทึก")));
-  f.onsubmit = async (e) => { e.preventDefault(); try { await api("/api/wellbeing/day", "POST", { day, mood: sel.mood, energy: sel.energy, tags: [...sel.tags], note: note.value }); $("dlg").close(); toast("บันทึกแล้ว"); route(); } catch (er) { err.textContent = "บันทึกไม่สำเร็จ"; } };
+  f.onsubmit = async (e) => { e.preventDefault(); try { await api("/api/wellbeing/day", "POST", { day, mood: sel.mood, energy: sel.energy, tags: [...sel.tags], note: note.value }); if (diaryIn.value.trim()) await api("/api/diary", "POST", { day, body: diaryIn.value }); $("dlg").close(); toast("บันทึกแล้ว"); route(); } catch (er) { err.textContent = "บันทึกไม่สำเร็จ"; } };
   $("dlg").showModal();
 }
 
@@ -907,10 +973,21 @@ async function pageSettings() {
     const v = ev.currentTarget.value;
     try { await api("/api/settings", "POST", { morning_time: v }); toast(`ตั้งสรุปเช้าเป็น ${v} น. แล้ว`); } catch (e) { fail(e, "บันทึกไม่สำเร็จ"); }
   } }, ...times.map((t) => h("option", { value: t, selected: t === cfg.morning_time }, t + " น.")));
+  const wd = await api("/api/daily").catch(() => null);
+  const wGoal = h("input", { class: "i", type: "number", min: "500", max: "6000", step: "10", id: "set-wg", style: "max-width:130px", value: wd ? String(wd.water.goal) : "2000" });
+  const wCups = h("input", { class: "i", id: "set-wc", style: "max-width:220px", value: wd ? wd.water.cups.join(", ") : "250, 500", placeholder: "เช่น 300, 600, 220, 500" });
+  const waterSet = card("💧 ดื่มน้ำ", "ครบเป้า = เช็กนิสัย “ดื่มน้ำครบ” ให้อัตโนมัติ",
+    h("div", { class: "row" }, h("label", { class: "grow", for: "set-wg" }, h("b", {}, "เป้าต่อวัน (มล.)")), wGoal),
+    h("div", { class: "row" }, h("label", { class: "grow", for: "set-wc" }, h("b", {}, "ขนาดแก้ว (มล.)"), h("div", { class: "muted" }, "คั่นด้วยจุลภาค สูงสุด 6 แก้ว")), wCups),
+    h("div", { class: "actions" }, h("button", { class: "btn primary sm", type: "button", onclick: async () => {
+      const cups = wCups.value.split(/[,\s]+/).filter(Boolean).map(Number);
+      try { await api("/api/water/settings", "POST", { goal: Number(wGoal.value), cups }); toast("บันทึกแล้ว"); }
+      catch (e) { toast(e.message === "bad_goal" ? "เป้าต้องอยู่ระหว่าง 500–6000 มล." : e.message === "bad_cups" ? "ขนาดแก้ว 50–2000 มล. ไม่เกิน 6 แก้ว" : "บันทึกไม่สำเร็จ"); }
+    } }, "บันทึก")));
   const rows = Object.keys(KIND_LABEL).map((k) => h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, KIND_LABEL[k]), h("div", { class: "muted" }, KIND_SUB[k])),
     h("button", { class: "toggle", "aria-pressed": String(kinds.has(k)), "aria-label": KIND_LABEL[k], onclick: () => { kinds.has(k) ? kinds.delete(k) : kinds.add(k); st.kinds = [...kinds]; try { localStorage.setItem("lily_kinds", JSON.stringify(st.kinds)); } catch {} route(); } }, h("span"))));
   $("page").replaceChildren(head("ตั้งค่า", "แหล่งข้อมูล · บัญชี · สำรองข้อมูล"),
-    h("div", { class: "grid" },
+    h("div", { class: "grid" }, waterSet,
       card("ดึงอะไรจาก Buriram Dashboard", "แสดงในหน้าแผน งาน และแดชบอร์ด · อ่านอย่างเดียว", ...rows, h("p", { class: "muted", style: "font-size:12.5px" }, "ตั้งค่านี้จำไว้ในเครื่องนี้")),
       card("LINE", "", h("div", { class: "row" }, h("label", { class: "grow", for: "set-mt" }, h("b", {}, "เวลาสรุปเช้าและถามพลังงาน"), h("div", { class: "muted" }, "ส่งทุกวันใน OA “LILY” · พลังงาน + อารมณ์เมื่อวาน · งาน นัด และงานทีมที่ต้องคุย")), timeSel),
         h("p", { style: "margin:8px 0 0" }, "OA ส่วนตัว “LILY” ยังเตือนงานตามเวลาและรับคำสั่งนัดทีมเหมือนเดิม"),
