@@ -242,8 +242,8 @@ const GOAL_KIND = { tasks: "นับงานในหมวด #", habit: "น
 const TAGS_DEFAULT = ["ออกกำลังกาย", "งานเยอะ", "งานสำเร็จ", "ครอบครัว", "เพื่อน", "นอนดี", "นอนน้อย", "พักผ่อน", "เครียด", "ไม่สบาย"];
 const ENERGY = { 1: "หมดแรง", 2: "ต่ำ", 3: "กลาง ๆ", 4: "ดี", 5: "เต็มที่" };
 const MOOD = { 5: "ดีมาก", 4: "ดี", 3: "เฉย ๆ", 2: "ไม่ค่อยดี", 1: "แย่มาก" };
-const KIND_LABEL = { prod: "Due date การ์ด Production", report: "กำหนดส่งรายงานลูกค้า", contact: "นัดติดต่อครั้งถัดไป", event: "อีเวนต์บริษัท", plan: "งานในแผนงานที่ถูกแท็ก", cal: "นัดในปฏิทินบริษัท" };
-const KIND_SUB = { prod: "เฉพาะการ์ดที่คุณเป็นผู้ร่วมงาน", report: "การ์ดงานขายในขั้นรายงาน", contact: "Developer · Home Builder · Leads ของทั้งทีม", event: "Top deal · Home expo · Celebrate night", plan: "จากระบบแผนงานของ Dashboard", cal: "ตัดซ้ำกับ Google Calendar อัตโนมัติ" };
+const KIND_LABEL = { prod: "Due date การ์ด Production", report: "กำหนดส่งรายงานลูกค้า", contact: "นัดติดต่อครั้งถัดไป", plan: "งานในแผนงานที่ถูกแท็ก", cal: "นัดในปฏิทินบริษัท" };
+const KIND_SUB = { prod: "เฉพาะการ์ดที่คุณเป็นผู้ร่วมงาน", report: "การ์ดงานขายที่คุณเป็นผู้ร่วมงาน", contact: "Leads · Developer · Home Builder ที่ Staff เป็นชื่อคุณ", plan: "จากระบบแผนงานของ Dashboard", cal: "ตัดซ้ำกับ Google Calendar อัตโนมัติ" };
 const ERR_TH = { in_the_past: "เวลานั้นผ่านไปแล้ว", bad_title: "ชื่องานต้องไม่ว่างและไม่เกิน 200 ตัวอักษร", bad_date: "วันที่ไม่ถูกต้อง", bad_time: "เวลาไม่ถูกต้อง", time_without_date: "ใส่เวลาแล้วต้องเลือกวันที่ด้วย", repeat_needs_date: "งานที่ทำซ้ำต้องเลือกวันที่เริ่ม", bad_project: "ชื่อหมวดไม่เว้นวรรค ไม่เกิน 30 ตัว", bad_note_too_long: "โน้ตยาวเกิน 2,000 ตัวอักษร", bad_note_empty: "โน้ตต้องไม่ว่าง", keyword_taken: "คำเช็กอินนี้มีนิสัยอื่นใช้แล้ว", name: "ใส่ชื่อนิสัย", target: "เป้าต่อสัปดาห์ 1–7 วัน",
   goal_title: "ใส่ชื่อเป้าหมาย", goal_area: "เลือกด้านของชีวิต", goal_kind: "เลือกวิธีวัดผล", goal_project: "ใส่ชื่อหมวด # (ไม่เว้นวรรค)", goal_habit: "เลือกนิสัย", goal_target: "เป้าตัวเลขต้องมากกว่า 0", goal_value: "ตัวเลขไม่ถูกต้อง", not_configured: "ฝั่งเซิร์ฟเวอร์ยังตั้งค่าไม่ครบ" };
 
@@ -367,9 +367,21 @@ async function pageDash() {
       h("div", { class: "grow" }, t.title, h("div", { class: "muted" }, h("span", { class: dt.cls }, dt.text), t.project ? " · #" + t.project : ""))));
   }
   if (!d.tasks.length) taskList.append(h("p", { class: "muted" }, "ไม่มีงานครบกำหนดวันนี้ 🎉"));
+  // นัดและงานจากแหล่งอื่น: แสดง 5 รายการแรก กด “ดูเพิ่ม” ทีละ 5 (18/12/2026)
   const agenda = h("div");
-  for (const i of d.agenda) agenda.append(h("div", { class: "row" }, h("span", { style: "width:52px;font-size:13px;font-weight:600;color:var(--mute)" }, i.allDay ? "ทั้งวัน" : timeOf(i.start)),
-    h("div", { class: "grow" }, i.href ? h("a", { href: i.href, target: "_blank", rel: "noopener" }, i.title) : i.title, i.sub ? h("div", { class: "muted" }, i.sub) : null), srcPill(i.src)));
+  const agRow = (i) => h("div", { class: "row" }, h("span", { style: "width:52px;font-size:13px;font-weight:600;color:var(--mute)" }, i.allDay ? "ทั้งวัน" : timeOf(i.start)),
+    h("div", { class: "grow" }, i.href ? h("a", { href: i.href, target: "_blank", rel: "noopener" }, i.title) : i.title, i.sub ? h("div", { class: "muted" }, i.sub) : null), srcPill(i.src));
+  let agShown = 0;
+  const agMore = h("button", { class: "linkbtn", type: "button", style: "margin-top:6px" });
+  const agMoreRow = h("div", { style: "text-align:center" }, agMore);
+  const showMore = () => {
+    const next = d.agenda.slice(agShown, agShown + 5);
+    agMoreRow.before(...next.map(agRow)); agShown += next.length;
+    const left = d.agenda.length - agShown;
+    agMore.textContent = `ดูเพิ่ม (${left})`; agMoreRow.hidden = left <= 0;
+  };
+  agMore.onclick = showMore;
+  agenda.append(agMoreRow); showMore();
   if (!d.agenda.length) agenda.append(h("p", { class: "muted" }, "ไม่มีนัดวันนี้"));
   const habits = h("div");
   for (const x of d.habits) habits.append(h("div", { class: "row" },
@@ -383,7 +395,7 @@ async function pageDash() {
     ...db.items.map((i) => h("div", { class: "row" }, h("a", { class: "grow", href: i.href, target: "_blank", rel: "noopener" }, i.title), h("span", { class: "muted" }, i.sub || ""))),
     d.sources.dashboardError ? h("p", { class: "err" }, "อ่าน Dashboard ไม่ได้: " + d.sources.dashboardError) : null);
   box.replaceChildren(h("section", { class: "hero", "aria-label": "ทักทาย" }, head("สวัสดีจ้า", `${DOW[dowOf(d.today)]} ${thd(d.today)} ${Number(d.today.slice(0, 4)) + 543}`)),
-    h("div", { class: "grid" }, energyCard, moodCard, dl ? waterCard(dl.water) : null, dl ? diaryCard(dl.day, dl.diary) : null, card("งานวันนี้", `${d.tasks.length} งาน`, taskList), card("นัดและงานจากแหล่งอื่น", "Google · Dashboard", agenda), card("นิสัยวันนี้", "", habits), gl ? goalsMini(gl) : null, pg ? areasMini(pg) : null, dash));
+    h("div", { class: "grid" }, energyCard, moodCard, dl ? waterCard(dl.water) : null, dl ? diaryCard(dl.day, dl.diary) : null, card("งานวันนี้", `${d.tasks.length} งาน`, taskList), card("นัดและงานจากแหล่งอื่น", d.agenda.length ? `${d.agenda.length} รายการ` : "Google · Dashboard", agenda), card("นิสัยวันนี้", "", habits), gl ? goalsMini(gl) : null, pg ? areasMini(pg) : null, dash));
 }
 
 // ---------- แผน (ปฏิทินรวม) ----------
