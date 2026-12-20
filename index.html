@@ -230,16 +230,19 @@
 <script>
 // ===== ค่าตั้ง =====
 // ค่าเริ่มต้น = LILY ของ Park · ชุดอื่นแก้ที่ config.js (window.LILY_CONFIG) ไม่ต้องแตะไฟล์นี้
-// ?api=<URL> (ครั้งแรก แล้วจำในเครื่อง) ใช้ได้เฉพาะ URL ที่อยู่ใน apiAllow เท่านั้น — กันลิงก์หลอกส่ง token ไปเซิร์ฟเวอร์อื่น
+// หลายเซิร์ฟเวอร์ใช้เว็บเดียวกัน: ล็อกอินแล้วเว็บเลือกเซิร์ฟเวอร์ที่รับอีเมลนั้นเอง (ลองเฉพาะ apiAllow) แล้วจำไว้ในเครื่อง
+// ?api=<URL> ก็ใช้ได้ แต่เฉพาะ URL ใน apiAllow — กันลิงก์หลอกส่ง token ไปเซิร์ฟเวอร์อื่น
 const CFG = Object.assign({
   api: "https://lily.jsuparkit.workers.dev",
   googleClientId: "665164861966-to9abp8egheksdm0f8vtk64kp6emcv0r.apps.googleusercontent.com",
   dashUrl: "https://buriram-nayoo-dashboard.jsuparkit.workers.dev",
   apiAllow: [],
 }, window.LILY_CONFIG || {});
-const API_BASE = (() => {
-  const norm = (u) => String(u || "").trim().replace(/\/+$/, "");
-  const allow = new Set([norm(CFG.api), ...(CFG.apiAllow || []).map(norm)]);
+const normApi = (u) => String(u || "").trim().replace(/\/+$/, "");
+const API_ALLOW = [...new Set([normApi(CFG.api), ...(CFG.apiAllow || []).map(normApi)])].filter(Boolean);
+let API_BASE = (() => {
+  const norm = normApi;
+  const allow = new Set(API_ALLOW);
   try {
     const q = new URLSearchParams(location.search).get("api");
     if (q !== null) {
@@ -267,6 +270,14 @@ function setFeatures(f) {
   return changed;
 }
 const viaLine = (s) => (FEAT.line ? s : ""); // คำแนะนำ “พิมพ์ใน LINE …” แสดงเฉพาะชุดที่มี LINE
+// สลับเซิร์ฟเวอร์ (เฉพาะที่อยู่ใน API_ALLOW) แล้วจำไว้ในเครื่อง — ค่าเริ่มต้นไม่ต้องจำ
+function useApi(u) {
+  u = normApi(u);
+  if (!API_ALLOW.includes(u)) return;
+  if (u !== API_BASE) { try { localStorage.removeItem("lily_feat"); } catch {} FEAT = { ...FEAT_DEFAULT }; }
+  API_BASE = u;
+  try { if (u === normApi(CFG.api)) localStorage.removeItem("lily_api"); else localStorage.setItem("lily_api", u); } catch {}
+}
 function applyFeatures() { const r = document.documentElement.dataset; r.line = FEAT.line ? "on" : "off"; r.dash = FEAT.dashboard ? "on" : "off"; }
 // ==================
 
@@ -1228,6 +1239,7 @@ async function start() {
 function signOut(msg, retry) {
   token = null;
   try { sessionStorage.removeItem("lily_tok"); localStorage.removeItem("lily_sess"); } catch {}
+  if (!retry) useApi(CFG.api); // ออกจากระบบเอง = ลืมเซิร์ฟเวอร์ที่จำไว้ ล็อกอินครั้งหน้าเว็บเลือกให้ใหม่
   if (window.google && google.accounts && google.accounts.id) { if (!retry) google.accounts.id.disableAutoSelect(); else google.accounts.id.prompt(); }
   show("login"); $("loginMsg").textContent = msg || "";
 }
@@ -1235,10 +1247,19 @@ async function onCredential(resp) {
   token = resp.credential;
   try { sessionStorage.setItem("lily_tok", token); } catch {}
   setStatus("กำลังโหลด…");
-  try {
-    const r = await fetch(API_BASE + "/api/session", { method: "POST", headers: { Authorization: "Bearer " + token } });
-    if (r.ok) { const j = await r.json(); if (j.session) { token = j.session; localStorage.setItem("lily_sess", j.session); } }
-  } catch {}
+  // หาว่าอีเมลนี้เป็นของเซิร์ฟเวอร์ไหน: ลองตัวที่จำไว้ก่อน ถ้าถูกปฏิเสธ (403) ค่อยลองตัวอื่นใน API_ALLOW เท่านั้น
+  const order = [API_BASE, ...API_ALLOW.filter((u) => u !== API_BASE)];
+  let refused = 0;
+  for (const base of order) {
+    try {
+      const r = await fetch(base + "/api/session", { method: "POST", headers: { Authorization: "Bearer " + resp.credential } });
+      if (r.status === 403) { refused++; continue; }
+      useApi(base);
+      if (r.ok) { const j = await r.json(); if (j.session) { token = j.session; localStorage.setItem("lily_sess", j.session); } }
+      break;
+    } catch {}
+  }
+  if (refused === order.length) { signOut("อีเมลนี้ยังไม่มีสิทธิ์ใช้งาน LILY"); return; }
   start();
 }
 function tokenEmail() { try { return JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).email || ""; } catch { return ""; } }
