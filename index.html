@@ -917,12 +917,13 @@ async function pageKeep() {
     throw e;
   }
   st.keepBoards = meta.boards;
+  st.keepImages = !(meta.features && meta.features.images === false); // ไม่มีที่เก็บรูป = โน้ต/ลิงก์อย่างเดียว
   if (board && !meta.boards.some((b) => b.id === board.id)) st.keepBoard = null;
   const items = list.items;
 
   const search = h("input", { class: "i", type: "search", placeholder: "ค้นในคลัง เช่น ภูเขา ญี่ปุ่น", maxlength: "100", value: q, "aria-label": "ค้นในคลัง",
     oninput: (e) => { clearTimeout(pageKeep.tm); pageKeep.tm = setTimeout(() => { st.keepQ = e.target.value.trim(); rerenderKeep(); }, 350); } });
-  const types = h("div", { class: "tabs", role: "tablist", style: "margin:12px 0" }, ...Object.keys(KTYPE).map((k) => h("button", { type: "button", role: "tab", "aria-selected": String(type === k),
+  const types = h("div", { class: "tabs", role: "tablist", style: "margin:12px 0" }, ...Object.keys(KTYPE).filter((k) => st.keepImages || k !== "image").map((k) => h("button", { type: "button", role: "tab", "aria-selected": String(type === k),
     onclick: () => { st.keepType = k; rerenderKeep(); } }, `${KTYPE[k]} ${meta.types[k] ?? 0}`)));
   const privBtn = h("button", { class: "btn sm", type: "button", "aria-pressed": String(priv), onclick: () => { st.keepPriv = !priv; if (!st.keepPriv && st.keepBoard?.is_private) st.keepBoard = null; rerenderKeep(); } }, priv ? "🔒 ซ่อนส่วนตัว" : "🔒 แสดงส่วนตัว");
   const trashBtn = h("button", { class: "btn sm", type: "button", "aria-pressed": String(trash), onclick: () => { st.keepTrash = !trash; st.keepBoard = null; rerenderKeep(); } }, trash ? "← กลับคลัง" : `🗑 ถังขยะ${meta.trash ? " " + meta.trash : ""}`);
@@ -1039,7 +1040,7 @@ function keepAdd() {
   const url = h("input", { class: "i", id: "ka-u", type: "url", maxlength: "2000", placeholder: "https://…" });
   const tags = h("input", { class: "i", id: "ka-g", maxlength: "150", placeholder: "แท็ก คั่นด้วยเว้นวรรค (ไม่บังคับ)" });
   const lx = h("label", { class: "f", for: "ka-x" }, "ข้อความ"), lu = h("label", { class: "f", for: "ka-u" }, "ลิงก์");
-  const seg = h("div", { class: "seg", style: "margin:10px 0" }, ...[["note", "📝 โน้ต"], ["link", "🔗 ลิงก์"], ["image", "📷 รูป"]].map(([k, l]) => h("button", { type: "button", "aria-pressed": String(k === kind), onclick: (e) => {
+  const seg = h("div", { class: "seg", style: "margin:10px 0" }, ...[["note", "📝 โน้ต"], ["link", "🔗 ลิงก์"], ...(st.keepImages === false ? [] : [["image", "📷 รูป"]])].map(([k, l]) => h("button", { type: "button", "aria-pressed": String(k === kind), onclick: (e) => {
     kind = k; seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget)));
     lx.hidden = text.hidden = k !== "note"; lu.hidden = url.hidden = k !== "link"; lf.hidden = file.hidden = k !== "image";
     lt.hidden = tags.hidden = lb.hidden = sel.hidden = k === "image";
