@@ -4,5 +4,5 @@
 window.LILY_CONFIG = {
   // api: "https://lily.jsuparkit.workers.dev",
   // googleClientId: "…apps.googleusercontent.com",
-  // apiAllow: [],
+  apiAllow: ["https://lily.prapelle-me.workers.dev"], // ข้าวโอ๊ต
 };
