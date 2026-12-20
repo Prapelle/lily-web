@@ -38,6 +38,11 @@
   h1 { font-size:26px; margin:0; } .sub { color:var(--mute); font-size:14px; margin:2px 0 0; }
   .head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:18px; }
   .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); align-items:start; }
+  .guide details { border-top:1px solid var(--line); padding:10px 0; } .guide details:first-of-type { border-top:0; }
+  .guide summary { cursor:pointer; font-weight:600; font-size:15.5px; list-style:none; display:flex; justify-content:space-between; gap:8px; }
+  .guide summary::-webkit-details-marker { display:none; } .guide summary::after { content:"＋"; color:var(--mute); } .guide details[open] summary::after { content:"－"; }
+  .guide ol, .guide ul { margin:8px 0 2px; padding-left:22px; line-height:1.65; } .guide li { margin:3px 0; }
+  .guide code { background:#EEF2FF; border-radius:6px; padding:1px 6px; font-family:inherit; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px 20px; box-shadow:0 1px 3px rgba(15,30,74,.05); }
   .card h2 { font-size:16px; margin:0 0 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .card h2 small { font-weight:400; color:var(--mute); font-size:12.5px; }
@@ -402,11 +407,11 @@ function renderNav() {
   for (const p of PAGES) {
     if (more.includes(p)) continue;
     if (p.grp) nav.append(h("span", { class: "grp" }, p.grp));
-    nav.append(h("button", { class: "nav", "aria-current": page === p.id ? "page" : null, onclick: () => go(p.id) }, svg(p.id), p.label));
+    nav.append(h("button", { class: "nav", "aria-current": (page === "guide" ? "settings" : page) === p.id ? "page" : null, onclick: () => go(p.id) }, svg(p.id), p.label));
   }
-  if (more.length) nav.append(h("button", { class: "nav", "aria-current": more.some((p) => p.id === page) ? "page" : null, "aria-haspopup": "dialog", onclick: () => {
+  if (more.length) nav.append(h("button", { class: "nav", "aria-current": more.some((p) => p.id === (page === "guide" ? "settings" : page)) ? "page" : null, "aria-haspopup": "dialog", onclick: () => {
     const f = $("dlgForm");
-    f.replaceChildren(h("strong", {}, "เมนูเพิ่มเติม"), ...more.map((p) => h("button", { class: "nav", type: "button", style: "flex-direction:row;width:100%;font-size:15px;padding:12px;justify-content:flex-start", "aria-current": page === p.id ? "page" : null, onclick: () => { $("dlg").close(); go(p.id); } }, svg(p.id), p.label)),
+    f.replaceChildren(h("strong", {}, "เมนูเพิ่มเติม"), ...more.map((p) => h("button", { class: "nav", type: "button", style: "flex-direction:row;width:100%;font-size:15px;padding:12px;justify-content:flex-start", "aria-current": (page === "guide" ? "settings" : page) === p.id ? "page" : null, onclick: () => { $("dlg").close(); go(p.id); } }, svg(p.id), p.label)),
       h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ปิด")));
     f.onsubmit = (e) => e.preventDefault();
     $("dlg").showModal();
@@ -422,11 +427,11 @@ function route() {
   let [p, hq] = location.hash.replace(/^#/, "").split("?");
   if (p === "notes") p = "keep"; // หน้าโน้ตเดิมย้ายเข้าคลังแล้ว
   if (p === "keep" && hq) { const q = new URLSearchParams(hq).get("q"); if (q !== null) st.keepQ = q.slice(0, 100); } // ลิงก์ “เปิดในเว็บ” จากผลค้นใน LINE
-  page = PAGES.some((x) => x.id === p) ? p : "dash";
+  page = PAGES.some((x) => x.id === p) || p === "guide" ? p : "dash"; // guide = คู่มือ (เปิดจากตั้งค่า ไม่อยู่ในเมนู)
   renderNav();
   $("fab").hidden = !["tasks", "keep", "habits", "goals"].includes(page);
   const box = $("page"); box.replaceChildren(h("p", { class: "center" }, "กำลังโหลด…"));
-  ({ dash: pageDash, plan: pagePlan, tasks: pageTasks, habits: pageHabits, goals: pageGoals, progress: pageProgress, mood: pageMood, keep: pageKeep, settings: pageSettings })[page]().catch((e) => { if (e && e.stale) return; box.replaceChildren(h("p", { class: "center" }, "โหลดไม่สำเร็จ")); fail(e, "โหลดไม่สำเร็จ"); });
+  ({ dash: pageDash, plan: pagePlan, tasks: pageTasks, habits: pageHabits, goals: pageGoals, progress: pageProgress, mood: pageMood, keep: pageKeep, settings: pageSettings, guide: pageGuide })[page]().catch((e) => { if (e && e.stale) return; box.replaceChildren(h("p", { class: "center" }, "โหลดไม่สำเร็จ")); fail(e, "โหลดไม่สำเร็จ"); });
 }
 const head = (title, sub, ...right) => h("div", { class: "head" }, h("div", {}, h("h1", {}, title), sub ? h("p", { class: "sub" }, sub) : null), right.length ? h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, ...right) : null);
 // รูปประกอบ (17/12/2026): img/energy-1..5 · img/mood-1..5 · img/area-<key> · img/banner-dashboard
@@ -1180,6 +1185,98 @@ async function pushCard() {
   return card("🔔 แจ้งเตือนบนเครื่องนี้", "", body);
 }
 
+// ---------- คู่มือ (ข้อความตามฟีเจอร์ของเซิร์ฟเวอร์: LINE / AI / Dashboard / รูป) ----------
+async function pageGuide() {
+  const F = FEAT, ex = (t) => h("code", {}, t);
+  const sec = (title, items, open = false) => h("details", open ? { open: "" } : {}, h("summary", {}, title), h("ul", {}, ...items.filter(Boolean).map((x) => h("li", {}, ...[].concat(x)))));
+  const steps = (title, items) => h("details", {}, h("summary", {}, title), h("ol", {}, ...items.filter(Boolean).map((x) => h("li", {}, ...[].concat(x)))));
+  const body = h("section", { class: "card", style: "max-width:760px" },
+    h("div", { class: "guide" },
+      sec("🚀 เริ่มต้นใช้งาน", [
+        ["เปิด ", h("b", {}, location.host + location.pathname.replace(/index\.html$/, "")), " แล้วกด “เข้าสู่ระบบด้วย Google” ด้วยอีเมลที่ได้รับสิทธิ์"],
+        "ใช้ได้หลายเครื่อง (มือถือ คอม ไอแพด) ข้อมูลตรงกันทุกเครื่อง · ล็อกอินครั้งหนึ่งอยู่ได้ 30 วัน",
+        "มือถือ: เพิ่มไปยังหน้าจอโฮม จะใช้เหมือนแอป และรับแจ้งเตือนได้",
+        F.line ? "พิมพ์คุยกับ LILY ใน LINE ได้ด้วย ข้อมูลรวมกับเว็บ" : null,
+      ], true),
+      steps("🔔 เปิดแจ้งเตือนบน iPhone (iOS 16.4 ขึ้นไป)", [
+        ["เปิดเว็บใน ", h("b", {}, "Safari"), " แล้วกดปุ่มแชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น แถบล่าง)"],
+        ["เลื่อนลง กด ", h("b", {}, "“เพิ่มไปยังหน้าจอโฮม”"), " → “เพิ่ม”"],
+        ["ปิด Safari แล้วเปิด LILY ", h("b", {}, "จากไอคอนบนหน้าจอโฮม"), " → เข้าสู่ระบบ"],
+        ["เมนู ตั้งค่า → การ์ด “แจ้งเตือนบนเครื่องนี้” → กด ", h("b", {}, "“เปิดแจ้งเตือน”"), " → ", h("b", {}, "อนุญาต")],
+        "กด “ทดสอบ” ถ้าเด้งแจ้งเตือน = เสร็จ ✅",
+      ]),
+      sec("🔔 แจ้งเตือน: Android / คอม และการแก้ปัญหา", [
+        "Android / คอม (Chrome, Edge): ตั้งค่า → “เปิดแจ้งเตือน” → อนุญาต ได้เลย",
+        "สวิตช์ “เตือนงานตามเวลา” = เด้งเมื่อถึงเวลางาน · “สรุปเช้า” = งานและนัดของวันนี้ ตามเวลาที่ตั้ง",
+        F.line ? "ตั้งเวลาสรุปเช้าได้ที่การ์ด LINE ในหน้าตั้งค่า" : "ตั้งเวลาสรุปเช้าได้ที่การ์ด “☀️ สรุปเช้า” ในหน้าตั้งค่า",
+        "ต้องเปิดแจ้งเตือนแยกทีละเครื่อง ทุกเครื่องที่เปิดไว้จะเด้งพร้อมกัน",
+        "ไม่เห็นปุ่ม “เปิดแจ้งเตือน” บน iPhone = ยังเปิดผ่าน Safari อยู่ ให้เปิดจากไอคอนหน้าจอโฮม",
+        "เผลอกด “ไม่อนุญาต” / ไม่เด้ง: แอปตั้งค่าของ iPhone → การแจ้งเตือน → LILY → เปิดอนุญาต และเช็กโหมดโฟกัส/ห้ามรบกวน",
+      ]),
+      sec("🏠 แดชบอร์ด", [
+        "เช้านี้พลังงานเป็นยังไง: กดรูป 1–5 แล้ว LILY แนะนำวิธีจัดวันให้ตามพลังงานและจำนวนงานวันนี้",
+        "เมื่อวานรู้สึกยังไง: เลือกอารมณ์ + แท็กเหตุการณ์ (เลือกได้หลายอัน) → บันทึก",
+        "ดื่มน้ำ: กดแก้วเพื่อบวกปริมาณ · ครบเป้าแล้วนิสัย “ดื่มน้ำครบ” ถูกติ๊กให้เอง",
+        "ไดอารี่วันนี้: เลือกความรู้สึก (10 แบบ) แล้วจดสั้น ๆ ว่าวันนี้มีอะไรพิเศษ",
+        ["งานวันนี้ · นัด", F.dashboard ? " · งานจาก Dashboard" : "", " · นิสัยวันนี้ · เป้าหมาย · 6 ด้านชีวิต — กดเพื่อไปหน้านั้น ๆ"],
+      ]),
+      sec("📅 แผน", [
+        F.dashboard ? "ปฏิทินรวม Google Calendar + Buriram Dashboard + งาน LILY ในที่เดียว" : "ปฏิทินรวม Google Calendar + งาน LILY ในที่เดียว",
+        "กดปุ่มด้านบนเพื่อเลือกแหล่งที่จะแสดง · กดรายการเพื่อดูรายละเอียด",
+        F.line ? "นัดจาก Google แก้ใน Google Calendar หรือสั่งลิลลี่ทาง LINE" : "นัดจาก Google แก้ใน Google Calendar (หน้าแผนอ่านอย่างเดียว)",
+      ]),
+      sec("✅ งาน", [
+        ["พิมพ์ในช่อง “เพิ่มงานด่วน” เป็นภาษาพูดได้ เช่น ", ex("พรุ่งนี้ 10 โมง โทรหาช่าง #บ้าน")],
+        F.ai ? "LILY แยกวัน เวลา การทำซ้ำ และหมวดให้เอง" : ["วันที่เข้าใจ: ", ex("วันนี้"), " ", ex("พรุ่งนี้"), " ", ex("มะรืน"), " ", ex("วันศุกร์"), " ", ex("ศุกร์หน้า"), " ", ex("25 ธ.ค."), " ", ex("25/12"), " ", ex("วันที่ 15")],
+        F.ai ? null : ["เวลา: ", ex("10 โมง"), " ", ex("บ่าย 2"), " ", ex("14:30"), " ", ex("2 ทุ่ม"), " ", ex("เที่ยง"), " ", ex("ตี 5"), " · ไม่บอกวันแต่เลยเวลาแล้ว = พรุ่งนี้"],
+        F.ai ? null : ["ทำซ้ำ: ", ex("ทุกวัน"), " ", ex("ทุกวันทำงาน"), " ", ex("ทุกวันจันทร์"), " ", ex("ทุกเดือน"), " ", ex("ทุกวันที่ 5"), " · หมวด: ", ex("#คำ")],
+        F.ai ? null : "ถ้าอ่านวันเวลาไม่ออก จะบันทึกเป็นชื่องานตรง ๆ (แก้ทีหลังได้)",
+        "ปุ่ม ＋ = ฟอร์มเต็ม เลือกวันที่ เวลา ทำซ้ำ หมวด และโน้ตเอง",
+        "ติ๊กวงกลมเมื่อทำเสร็จ · กดงานเพื่อแก้ไข",
+        "งานทำซ้ำ: “⏭ ข้ามครั้งนี้” ไปรอบถัดไป · “🗑 ลบทั้งชุด” หยุดทำซ้ำ",
+        "งานที่เสร็จเก็บไว้ 3 เดือนแล้วลบอัตโนมัติ",
+        F.line ? "พิมพ์เพิ่มงานใน LINE ได้เหมือนกัน" : null,
+      ]),
+      sec("🔁 นิสัย", [
+        "ปุ่ม ＋ → ตั้งชื่อนิสัย และเป้ากี่วันต่อสัปดาห์ (1–7)",
+        "ติ๊กช่องในตารางเพื่อเช็กอินแต่ละวัน ติ๊กย้อนหลังได้",
+        F.line ? "หรือพิมพ์คำเช็กอินใน LINE เช่น “วิ่งแล้ว”" : null,
+      ]),
+      sec("🎯 เป้าหมาย 6 ด้าน", [
+        "ด้าน: การงาน · การเงิน · สุขภาพ · ความสัมพันธ์ · เติบโต · ไลฟ์สไตล์",
+        "วิธีวัด 4 แบบ: นับงานในหมวด # · นับจากนิสัย · ตัวเลขที่อัปเดตเอง · ทำหรือยังไม่ทำ",
+        ["เป้าที่ต้อง", h("b", {}, "ลดลง"), " (เช่น น้ำหนัก 80 → 70): ใส่ค่าเริ่มต้น 80 เป้า 70 แล้วอัปเดตแค่ตัวเลขล่าสุด ระบบคิด % ให้"],
+        ["นับจากนิสัยแบบ", h("b", {}, "ต่อเนื่อง"), ": ใส่จำนวนสัปดาห์ เช่น 10 = ทำครบเป้าทุกสัปดาห์ติดกัน 10 สัปดาห์ ขาดสัปดาห์ไหนเริ่มนับใหม่"],
+        "ใส่วันครบกำหนดได้ (ไม่บังคับ)",
+      ]),
+      sec("😊 อารมณ์ & ไดอารี่", [
+        "ตารางรายเดือนแสดงอารมณ์และพลังงานแต่ละวัน",
+        "กดวันในตารางเพื่อบันทึกหรือแก้ย้อนหลัง",
+        "ไดอารี่รวมของเดือนอยู่ในหน้านี้ กดวันเพื่อเพิ่ม/ลบข้อ",
+      ]),
+      sec("📊 Progress", [
+        "สรุปรายเดือน: งานที่เสร็จ นิสัย อารมณ์ พลังงาน และเป้าหมาย 6 ด้าน",
+        F.ai ? "กด “ให้ LILY สรุป” เพื่อให้ LILY เขียนสรุปเดือน" : "กด “สรุปเดือนนี้” เพื่อดูสรุปจากตัวเลขของเดือน",
+        F.dashboard ? "มีส่วนสรุปจาก Buriram Dashboard ด้วย" : null,
+      ]),
+      sec("🗂 คลัง", [
+        F.images ? "ปุ่ม ＋ → เก็บโน้ต ลิงก์ หรือรูป" : "ปุ่ม ＋ → เก็บโน้ตหรือลิงก์ (ชุดนี้ไม่มีที่เก็บรูป)",
+        F.ai ? "เลือกบอร์ดเอง หรือให้ LILY เลือกบอร์ดให้" : "เลือกบอร์ดที่จะเก็บ ค่าเริ่มต้นคือ “รวม”",
+        "สร้างบอร์ดใหม่ได้ · บอร์ด 🔒 ส่วนตัวถูกซ่อน กด “แสดงส่วนตัว” เมื่อต้องการดู",
+        "ช่องค้นหาด้านบนหาได้ทั้งชื่อและเนื้อหา",
+        "ลบแล้วไปอยู่ถังขยะ กู้คืนได้ภายใน 30 วัน",
+        F.line ? "ส่งรูป ลิงก์ หรือ “จด …” เข้า OA LILY ก็เก็บเข้าคลังให้" : null,
+      ]),
+      sec("⚙️ ตั้งค่า & ข้อมูล", [
+        "ดื่มน้ำ: ตั้งเป้าต่อวันและขนาดแก้ว (คั่นด้วยจุลภาค สูงสุด 6 แก้ว)",
+        F.dashboard ? "เลือกชนิดข้อมูลที่ดึงจาก Buriram Dashboard" : null,
+        "ดาวน์โหลดไฟล์สำรอง (JSON) เก็บไว้ได้ทุกเมื่อ",
+        "ทำมือถือหาย: “ออกจากระบบทุกเครื่อง”",
+      ]),
+    ));
+  $("page").replaceChildren(head("คู่มือการใช้งาน", "กดหัวข้อเพื่อเปิดอ่าน", h("button", { class: "btn sm", onclick: () => go("settings") }, "← ตั้งค่า")), body);
+}
+
 async function pageSettings() {
   const kinds = new Set(st.kinds);
   const cfg = await api("/api/settings").catch(() => ({ morning_time: "08:00" }));
@@ -1208,6 +1305,7 @@ async function pageSettings() {
         h("p", { style: "margin:8px 0 0" }, "OA ส่วนตัว “LILY” ยังเตือนงานตามเวลาและรับคำสั่งนัดทีมเหมือนเดิม"),
         h("p", { class: "muted" }, "OA ทีม “Facty” และผู้รับสรุปทีม ตั้งค่าที่ Dashboard → ตั้งค่า → ผู้รับสรุปทีม (LINE)"), h("a", { href: DASH_URL + "/settings/line-recipients", target: "_blank", rel: "noopener" }, "เปิดหน้าผู้รับสรุปทีม"))
         : card("☀️ สรุปเช้า", "ผ่านแจ้งเตือน", h("div", { class: "row" }, h("label", { class: "grow", for: "set-mt" }, h("b", {}, "เวลาสรุปเช้า"), h("div", { class: "muted" }, "งานและนัดของวันนี้ + ชวนบันทึกพลังงาน")), timeSel)),
+      card("📖 คู่มือการใช้งาน", "", h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "วิธีใช้ทุกเมนู"), h("div", { class: "muted" }, "แจ้งเตือนบน iPhone · เพิ่มงานด้วยภาษาพูด · นิสัย เป้าหมาย คลัง")), h("button", { class: "btn sm", onclick: () => go("guide") }, "เปิดคู่มือ"))),
       card("ข้อมูลและบัญชี", "",
         h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "ดาวน์โหลดไฟล์สำรอง (JSON)"), h("div", { class: "muted" }, "งาน คลัง (ไม่รวมไฟล์รูป) และข้อมูลอื่นในลิลลี่")), h("button", { class: "btn primary sm", onclick: exportJson }, "ดาวน์โหลด")),
         h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "งานที่เสร็จแล้ว"), h("div", { class: "muted" }, "เก็บไว้ 3 เดือน แล้วลบอัตโนมัติ")), h("span", { class: "pill p-ok" }, "เปิดอยู่")),
