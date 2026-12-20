@@ -226,11 +226,48 @@
 <dialog id="dlg"><form id="dlgForm" method="dialog"></form></dialog>
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="config.js"></script>
 <script>
 // ===== ค่าตั้ง =====
-const API_BASE = "https://lily.jsuparkit.workers.dev";
-const GOOGLE_CLIENT_ID = "665164861966-to9abp8egheksdm0f8vtk64kp6emcv0r.apps.googleusercontent.com";
-const DASH_URL = "https://buriram-nayoo-dashboard.jsuparkit.workers.dev";
+// ค่าเริ่มต้น = LILY ของ Park · ชุดอื่นแก้ที่ config.js (window.LILY_CONFIG) ไม่ต้องแตะไฟล์นี้
+// ?api=<URL> (ครั้งแรก แล้วจำในเครื่อง) ใช้ได้เฉพาะ URL ที่อยู่ใน apiAllow เท่านั้น — กันลิงก์หลอกส่ง token ไปเซิร์ฟเวอร์อื่น
+const CFG = Object.assign({
+  api: "https://lily.jsuparkit.workers.dev",
+  googleClientId: "665164861966-to9abp8egheksdm0f8vtk64kp6emcv0r.apps.googleusercontent.com",
+  dashUrl: "https://buriram-nayoo-dashboard.jsuparkit.workers.dev",
+  apiAllow: [],
+}, window.LILY_CONFIG || {});
+const API_BASE = (() => {
+  const norm = (u) => String(u || "").trim().replace(/\/+$/, "");
+  const allow = new Set([norm(CFG.api), ...(CFG.apiAllow || []).map(norm)]);
+  try {
+    const q = new URLSearchParams(location.search).get("api");
+    if (q !== null) {
+      const want = norm(q) || norm(CFG.api);
+      if (allow.has(want)) {
+        if (localStorage.getItem("lily_api") !== want) { localStorage.removeItem("lily_sess"); sessionStorage.removeItem("lily_tok"); localStorage.removeItem("lily_feat"); } // คนละเซิร์ฟเวอร์ = เซสชันเดิมใช้ไม่ได้
+        if (want === norm(CFG.api)) localStorage.removeItem("lily_api"); else localStorage.setItem("lily_api", want);
+      }
+      const u = new URL(location.href); u.searchParams.delete("api"); history.replaceState(null, "", u.pathname + u.search + u.hash);
+    }
+    const saved = localStorage.getItem("lily_api");
+    if (saved && allow.has(saved)) return saved;
+  } catch {}
+  return norm(CFG.api);
+})();
+const GOOGLE_CLIENT_ID = CFG.googleClientId;
+const DASH_URL = CFG.dashUrl;
+// ฟีเจอร์ของเซิร์ฟเวอร์ (/api/features) — จำไว้ในเครื่อง · เซิร์ฟเวอร์รุ่นเก่า (ไม่มี endpoint) = เปิดหมดเหมือนเดิม
+const FEAT_DEFAULT = { line: true, ai: true, dashboard: true, images: true, name: null };
+let FEAT = (() => { try { return { ...FEAT_DEFAULT, ...(JSON.parse(localStorage.getItem("lily_feat") || "null") || {}) }; } catch { return { ...FEAT_DEFAULT }; } })();
+function setFeatures(f) {
+  if (!f || typeof f !== "object") return false;
+  const next = { ...FEAT_DEFAULT, ...f }, changed = JSON.stringify(next) !== JSON.stringify(FEAT);
+  FEAT = next; try { localStorage.setItem("lily_feat", JSON.stringify(FEAT)); } catch {}
+  return changed;
+}
+const viaLine = (s) => (FEAT.line ? s : ""); // คำแนะนำ “พิมพ์ใน LINE …” แสดงเฉพาะชุดที่มี LINE
+function applyFeatures() { const r = document.documentElement.dataset; r.line = FEAT.line ? "on" : "off"; r.dash = FEAT.dashboard ? "on" : "off"; }
 // ==================
 
 const $ = (id) => document.getElementById(id);
@@ -438,16 +475,17 @@ async function pageDash() {
   const habits = h("div");
   for (const x of d.habits) habits.append(h("div", { class: "row" },
     h("button", { class: "chk" + (x.today ? " on" : ""), "aria-pressed": String(x.today), "aria-label": `${x.name} วันนี้`, onclick: async () => { try { await api("/api/habits/check", "POST", { habit_id: x.id, day: d.today, done: !x.today }); route(); } catch (e) { fail(e); } } }, x.today ? "✓" : ""),
-    h("div", { class: "grow" }, x.name, h("div", { class: "muted" }, `สัปดาห์นี้ ${x.week}/${x.target} · LINE: “${x.keyword}”`))));
+    h("div", { class: "grow" }, x.name, h("div", { class: "muted" }, `สัปดาห์นี้ ${x.week}/${x.target}${viaLine(` · LINE: “${x.keyword}”`)}`))));
   if (!d.habits.length) habits.append(h("p", { class: "muted" }, "ยังไม่มีนิสัยที่ติดตาม — ", h("a", { href: "#habits" }, "เพิ่มนิสัย")));
+  if (d.features && setFeatures(d.features)) applyFeatures();
   const db = d.dashboard;
-  const dash = card("จาก Dashboard", "อ่านอย่างเดียว",
+  const dash = !FEAT.dashboard ? null : card("จาก Dashboard", "อ่านอย่างเดียว",
     h("div", { class: "row" }, h("span", { class: "grow" }, "Leads เลยกำหนดติดตาม (ทั้งทีม)"), h("b", {}, String(db.overdueLeads))),
     h("div", { class: "row" }, h("span", { class: "grow" }, "งานของฉันที่ครบกำหนดวันนี้"), h("b", {}, String(db.due))),
     ...db.items.map((i) => h("div", { class: "row" }, h("a", { class: "grow", href: i.href, target: "_blank", rel: "noopener" }, i.title), h("span", { class: "muted" }, i.sub || ""))),
     d.sources.dashboardError ? h("p", { class: "err" }, "อ่าน Dashboard ไม่ได้: " + d.sources.dashboardError) : null);
-  box.replaceChildren(h("section", { class: "hero", "aria-label": "ทักทาย" }, head("สวัสดีจ้า", `${DOW[dowOf(d.today)]} ${thd(d.today)} ${Number(d.today.slice(0, 4)) + 543}`)),
-    h("div", { class: "grid dash" }, energyCard, moodCard, dl ? waterCard(dl.water) : null, dl ? diaryCard(dl.day, dl.diary) : null, card("งานวันนี้", `${d.tasks.length} งาน`, taskList), card("นัดและงานจากแหล่งอื่น", d.agenda.length ? `${d.agenda.length} รายการ` : "Google · Dashboard", agenda), card("นิสัยวันนี้", "", habits), gl ? goalsMini(gl) : null, pg ? areasMini(pg) : null, dash));
+  box.replaceChildren(h("section", { class: "hero", "aria-label": "ทักทาย" }, head(FEAT.name ? `สวัสดีจ้า ${FEAT.name}` : "สวัสดีจ้า", `${DOW[dowOf(d.today)]} ${thd(d.today)} ${Number(d.today.slice(0, 4)) + 543}`)),
+    h("div", { class: "grid dash" }, energyCard, moodCard, dl ? waterCard(dl.water) : null, dl ? diaryCard(dl.day, dl.diary) : null, card("งานวันนี้", `${d.tasks.length} งาน`, taskList), card("นัดและงานจากแหล่งอื่น", d.agenda.length ? `${d.agenda.length} รายการ` : FEAT.dashboard ? "Google · Dashboard" : "Google Calendar", agenda), card("นิสัยวันนี้", "", habits), gl ? goalsMini(gl) : null, pg ? areasMini(pg) : null, dash));
 }
 
 // ---------- แผน (ปฏิทินรวม) ----------
@@ -476,7 +514,7 @@ async function pagePlan() {
     detail.replaceChildren(h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, srcPill(i.src), i.done ? h("span", { class: "pill p-ok" }, "เสร็จแล้ว") : null),
       h("p", { style: "font-size:16px;font-weight:600;margin:8px 0 2px" }, i.title), h("p", { class: "muted", style: "margin:0" }, when), i.sub ? h("p", { class: "muted", style: "margin:4px 0 0" }, i.sub) : null,
       h("div", { class: "actions", style: "justify-content:flex-start" }, ...acts),
-      h("p", { class: "muted", style: "font-size:12.5px" }, i.src === "google" ? "แก้นัดใน Google หรือสั่งลิลลี่ทาง LINE" : i.src === "dashboard" ? "แก้ที่ Dashboard เท่านั้น" : "แก้ได้ที่หน้า งาน หรือใน LINE"));
+      h("p", { class: "muted", style: "font-size:12.5px" }, i.src === "google" ? (FEAT.line ? "แก้นัดใน Google หรือสั่งลิลลี่ทาง LINE" : "แก้นัดใน Google Calendar") : i.src === "dashboard" ? "แก้ที่ Dashboard เท่านั้น" : (FEAT.line ? "แก้ได้ที่หน้า งาน หรือใน LINE" : "แก้ได้ที่หน้า งาน")));
   }
   drawDetail(items.find((i) => i.id === st.sel));
   const chip = (i) => h("button", { class: `ev ${cls(i)}${i.done ? " done" : ""}`, title: i.title, onclick: () => pick(i) }, (i.allDay ? "" : timeOf(i.start) + " ") + i.title);
@@ -495,16 +533,16 @@ async function pagePlan() {
   const move = (n) => { st.planCursor = st.planView === "month" ? (() => { const d = new Date(st.planCursor.slice(0, 8) + "01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); })() : addDays(st.planCursor, 7 * n); route(); };
   const count = (k) => f.items.filter((i) => cls(i) === k).length;
   const chips = h("div", { class: "chips", role: "group", "aria-label": "กรองตามแหล่ง" }, h("span", { class: "muted" }, "แสดง:"),
-    ...[["g", "Google"], ["d", "Dashboard"], ["t", "งาน LILY"]].map(([k, l]) => h("button", { class: k, "aria-pressed": String(st.srcOn[k]), onclick: () => { st.srcOn[k] = !st.srcOn[k]; route(); } }, `${l} · ${count(k)}`)));
-  const warn = [!f.sources.google ? (f.sources.googleError ? "ดึง Google Calendar ไม่ได้ตอนนี้" : "ยังไม่ได้เชื่อม Google Calendar") : "", f.sources.dashboardError ? "อ่าน Dashboard ไม่ได้: " + f.sources.dashboardError : ""].filter(Boolean);
-  $("page").replaceChildren(head("แผน", "ปฏิทินรวม Google Calendar + Buriram Dashboard + งาน LILY",
+    ...[["g", "Google"], ...(FEAT.dashboard ? [["d", "Dashboard"]] : []), ["t", "งาน LILY"]].map(([k, l]) => h("button", { class: k, "aria-pressed": String(st.srcOn[k]), onclick: () => { st.srcOn[k] = !st.srcOn[k]; route(); } }, `${l} · ${count(k)}`)));
+  const warn = [!f.sources.google ? (f.sources.googleError ? "ดึง Google Calendar ไม่ได้ตอนนี้" : "ยังไม่ได้เชื่อม Google Calendar") : "", FEAT.dashboard && f.sources.dashboardError ? "อ่าน Dashboard ไม่ได้: " + f.sources.dashboardError : ""].filter(Boolean);
+  $("page").replaceChildren(head("แผน", FEAT.dashboard ? "ปฏิทินรวม Google Calendar + Buriram Dashboard + งาน LILY" : "ปฏิทินรวม Google Calendar + งาน LILY",
       h("div", { class: "seg", role: "group", "aria-label": "มุมมอง" }, ...[["week", "สัปดาห์"], ["month", "เดือน"]].map(([v, l]) => h("button", { "aria-pressed": String(st.planView === v), onclick: () => { st.planView = v; route(); } }, l)))),
     h("div", { class: "split" }, h("section", { class: "card main" },
       h("div", { style: "display:flex;align-items:center;gap:8px;flex-wrap:wrap" }, h("button", { class: "btn sm", "aria-label": "ก่อนหน้า", onclick: () => move(-1) }, "‹"), h("button", { class: "btn sm", "aria-label": "ถัดไป", onclick: () => move(1) }, "›"),
         h("b", { style: "font-size:18px" }, title), h("button", { class: "btn sm", onclick: () => { st.planCursor = today; route(); } }, "วันนี้")),
       chips, ...warn.map((w) => h("p", { class: "err" }, w)), body),
       h("div", { class: "aside" }, card("รายละเอียด", "", detail),
-        h("section", { class: "card", style: "background:var(--ink);color:var(--card)" }, h("b", {}, "ดึงข้อมูลยังไง"), h("p", { style: "margin:6px 0 0;font-size:13.5px;line-height:1.7" }, "Google → ปฏิทินของคุณ", h("br"), "Dashboard → อ่านสดจาก D1 (เลือกชนิดที่ ตั้งค่า)", h("br"), "งาน LILY → งานในลิลลี่", h("br"), "แก้ข้อมูลที่ต้นทางเท่านั้น หน้านี้ใช้ดูรวม")))));
+        h("section", { class: "card", style: "background:var(--ink);color:var(--card)" }, h("b", {}, "ดึงข้อมูลยังไง"), h("p", { style: "margin:6px 0 0;font-size:13.5px;line-height:1.7" }, "Google → ปฏิทินของคุณ", h("br"), FEAT.dashboard ? "Dashboard → อ่านสดจาก D1 (เลือกชนิดที่ ตั้งค่า)" : null, FEAT.dashboard ? h("br") : null, "งาน LILY → งานในลิลลี่", h("br"), "แก้ข้อมูลที่ต้นทางเท่านั้น หน้านี้ใช้ดูรวม")))));
 }
 
 // ---------- งาน ----------
@@ -549,14 +587,14 @@ async function pageTasks() {
   } }, h("input", { class: "i", placeholder: "พิมพ์ได้เลย เช่น พรุ่งนี้ 10 โมง โทรหาช่าง #บ้าน", maxlength: "200", "aria-label": "เพิ่มงานด่วน (พิมพ์ภาษาพูดได้)" }), h("button", { class: "btn primary" }, "เพิ่ม"));
   // งานจาก Dashboard (อ่านอย่างเดียว) — 14 วันข้างหน้า
   let dashBox = null;
-  try {
+  if (FEAT.dashboard) try {
     const f = await dashP; if (f instanceof Error) throw f;
     const mine = f.items.filter((i) => i.src === "dashboard" && !i.done && !i.id.startsWith("phase:"));
     dashBox = card("จาก Dashboard", "งานแผนงานและการ์ดที่ถูกแท็ก · อ่านอย่างเดียว",
       ...mine.map((i) => h("div", { class: "row" }, h("div", { class: "grow" }, h("a", { href: i.href, target: "_blank", rel: "noopener" }, i.title), h("div", { class: "muted" }, `${thd(i.start.slice(0, 10))}${i.sub ? " · " + i.sub : ""}`)), i.start < today ? h("span", { class: "pill p-bad" }, "เลยกำหนด") : null)),
       mine.length ? null : h("p", { class: "muted" }, "ไม่มีงานจาก Dashboard ช่วงนี้"));
   } catch {}
-  $("page").replaceChildren(head("งาน", "งานส่วนตัว · พิมพ์ใน LINE ได้เหมือนเดิม", pf),
+  $("page").replaceChildren(head("งาน", FEAT.line ? "งานส่วนตัว · พิมพ์ใน LINE ได้เหมือนเดิม" : "งานส่วนตัว · พิมพ์ภาษาพูดในช่องด้านล่างได้เลย", pf),
     h("div", { class: "split" }, h("section", { class: "card main" }, quick, tabs, list), h("div", { class: "aside" }, dashBox)));
   $("fab").onclick = () => taskForm(null, projects);
 }
@@ -620,14 +658,14 @@ async function pageHabits() {
   const grid = h("div", { class: "hgrid" }, h("span", {}), ...days.map((x) => h("span", { class: "hd" + (x === today ? " today" : "") }, DOW[dowOf(x)], h("br"), String(Number(x.slice(8))))), h("span", { class: "hd" }, "สัปดาห์"));
   for (const x of active) {
     const n = days.filter((d) => done.has(`${x.id}|${d}`)).length;
-    grid.append(h("button", { class: "btn sm", style: "justify-content:flex-start;text-align:left;border:0;background:none;padding:0", onclick: () => habitForm(x) }, h("span", {}, h("b", {}, x.name), h("br"), h("small", { class: "muted" }, `LINE: “${x.keyword}”`))),
+    grid.append(h("button", { class: "btn sm", style: "justify-content:flex-start;text-align:left;border:0;background:none;padding:0", onclick: () => habitForm(x) }, h("span", {}, h("b", {}, x.name), h("br"), FEAT.line ? h("small", { class: "muted" }, `LINE: “${x.keyword}”`) : null)),
       ...days.map((d) => { const on = done.has(`${x.id}|${d}`); return h("button", { class: "cell" + (on ? " on" : ""), disabled: d > today, "aria-pressed": String(on), "aria-label": `${x.name} ${thd(d)}`, onclick: async () => { try { await api("/api/habits/check", "POST", { habit_id: x.id, day: d, done: !on }); route(); } catch (e) { fail(e); } } }); }),
       h("span", { class: "pill " + (n >= x.target_per_week ? "p-ok" : "p-warn"), style: "justify-self:center" }, `${n}/${x.target_per_week}`));
   }
-  $("page").replaceChildren(head("นิสัย", "ติ๊กในตาราง หรือพิมพ์คำเช็กอินใน LINE (เช่น “วิ่งแล้ว”)",
+  $("page").replaceChildren(head("นิสัย", FEAT.line ? "ติ๊กในตาราง หรือพิมพ์คำเช็กอินใน LINE (เช่น “วิ่งแล้ว”)" : "ติ๊กในตารางเพื่อเช็กอินแต่ละวัน",
       h("button", { class: "btn sm", "aria-label": "สัปดาห์ก่อน", onclick: () => { st.habitWeek--; route(); } }, "‹"), h("b", {}, `${thd(days[0])} – ${thd(days[6])}`),
       h("button", { class: "btn sm", "aria-label": "สัปดาห์ถัดไป", disabled: st.habitWeek >= 0, onclick: () => { st.habitWeek++; route(); } }, "›"), h("button", { class: "btn primary sm", onclick: () => habitForm(null) }, "+ เพิ่มนิสัย")),
-    h("section", { class: "card" }, active.length ? h("div", { class: "scroll" }, grid) : h("p", { class: "center" }, "ยังไม่มีนิสัย — กด “+ เพิ่มนิสัย” หรือพิมพ์ “เพิ่มนิสัย วิ่ง” ใน LINE")),
+    h("section", { class: "card" }, active.length ? h("div", { class: "scroll" }, grid) : h("p", { class: "center" }, FEAT.line ? "ยังไม่มีนิสัย — กด “+ เพิ่มนิสัย” หรือพิมพ์ “เพิ่มนิสัย วิ่ง” ใน LINE" : "ยังไม่มีนิสัย — กด “+ เพิ่มนิสัย”")),
     off.length ? card("ที่ปิดไว้", "", ...off.map((x) => h("div", { class: "row" }, h("span", { class: "grow" }, x.name), h("button", { class: "btn sm", onclick: () => habitForm(x) }, "แก้ไข")))) : null);
   $("fab").onclick = () => habitForm(null);
 }
@@ -638,7 +676,7 @@ function habitForm(x) {
   const tg = h("select", { class: "i", id: "hf-t" }, ...[1, 2, 3, 4, 5, 6, 7].map((n) => h("option", { value: n, selected: (x ? x.target_per_week : 7) === n }, `${n} วัน/สัปดาห์`)));
   const ar = h("select", { class: "i", id: "hf-ar" }, h("option", { value: "" }, "— ไม่ระบุ —"), ...Object.entries(AREA).map(([k, a]) => h("option", { value: k, selected: x && x.area === k }, a[0])));
   const act = h("label", { style: "display:flex;gap:8px;align-items:center;margin-top:10px" }, h("input", { type: "checkbox", id: "hf-a", checked: x ? !!x.active : true }), "ติดตามอยู่");
-  f.replaceChildren(h("strong", {}, x ? "แก้นิสัย" : "นิสัยใหม่"), h("label", { class: "f", for: "hf-n" }, "ชื่อ"), name, h("label", { class: "f", for: "hf-k" }, "คำเช็กอินใน LINE"), kw,
+  f.replaceChildren(h("strong", {}, x ? "แก้นิสัย" : "นิสัยใหม่"), h("label", { class: "f", for: "hf-n" }, "ชื่อ"), name, FEAT.line ? h("label", { class: "f", for: "hf-k" }, "คำเช็กอินใน LINE") : null, FEAT.line ? kw : null,
     h("label", { class: "f", for: "hf-t" }, "เป้า"), tg, h("label", { class: "f", for: "hf-ar" }, "ด้านของชีวิต (ใช้นับใน Progress)"), ar, x ? act : null, err,
     h("div", { class: "actions" }, x ? h("button", { class: "btn", type: "button", onclick: async () => { if (!confirm(`ลบนิสัย “${x.name}” และประวัติทั้งหมด?`)) return; try { await api("/api/habits/delete", "POST", { id: x.id }); $("dlg").close(); route(); } catch (e) { fail(e); } } }, "ลบ") : null,
       h("button", { class: "btn", type: "button", onclick: () => $("dlg").close() }, "ยกเลิก"), h("button", { class: "btn primary", type: "submit" }, "บันทึก")));
@@ -774,9 +812,9 @@ async function pageProgress() {
   const genBtn = h("button", { class: "btn sm", style: "background:var(--card);color:var(--ink)", onclick: async (ev) => {
     const b = ev.currentTarget; b.disabled = true; b.textContent = "กำลังสรุป…";
     try { const r = await api("/api/progress/review", "POST", { month: m }); drawReview(r.text, new Date().toISOString()); b.textContent = "สรุปใหม่"; } catch (e) { fail(e); b.textContent = "ลองอีกครั้ง"; } finally { b.disabled = false; }
-  } }, p.review ? "สรุปใหม่" : "ให้ LILY สรุป");
+  } }, p.review ? "สรุปใหม่" : FEAT.ai ? "ให้ LILY สรุป" : "สรุปเดือนนี้");
   const review = h("section", { class: "card", style: "background:var(--ink);color:var(--card)" }, h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px" },
-    h("b", {}, `✨ LILY สรุป${p.label}${p.partial ? " (ถึงวันนี้)" : ""}`), genBtn), rv, h("p", { style: "margin:10px 0 0;font-size:12px;opacity:.7" }, "ส่งเข้า LINE อัตโนมัติวันสุดท้ายของเดือน 20:00"));
+    h("b", {}, `${FEAT.ai ? "✨ LILY สรุป" : "📊 สรุป"}${p.label}${p.partial ? " (ถึงวันนี้)" : ""}`), genBtn), rv, FEAT.line ? h("p", { style: "margin:10px 0 0;font-size:12px;opacity:.7" }, "ส่งเข้า LINE อัตโนมัติวันสุดท้ายของเดือน 20:00") : null);
   const tags = p.mood.topTags.length ? card("แท็กที่เจอบ่อย", "", ...p.mood.topTags.map((t) => h("div", { class: "row" }, h("span", { class: "grow" }, t.tag), h("b", {}, `${t.n} วัน`)))) : null;
   $("page").replaceChildren(head("Progress", "สรุปความก้าวหน้าในแต่ละเดือน",
       h("button", { class: "btn sm", "aria-label": "เดือนก่อน", onclick: () => { st.progMonth--; route(); } }, "‹"), h("b", {}, p.label),
@@ -813,7 +851,7 @@ function waterCard(w) {
         try { const r = await api("/api/water", "POST", { ml: c }); draw(r); toast(r.reached ? "🎉 ครบเป้าวันนี้แล้ว เช็กนิสัย “ดื่มน้ำครบ” ให้แล้ว" : `+${c} มล.`); } catch (e) { fail(e); draw(w); }
       } }, h("span", { class: "cup-ic", "aria-hidden": "true" }, "💧"), `${c} มล.`))),
       h("div", { class: "muted", style: "display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12.5px" },
-        h("span", {}, w.done ? "ครบเป้า = เช็กนิสัย “ดื่มน้ำครบ” แล้ว" : `อีก ${nf(w.goal - w.total)} มล. · LINE: “น้ำ 300”`),
+        h("span", {}, w.done ? "ครบเป้า = เช็กนิสัย “ดื่มน้ำครบ” แล้ว" : `อีก ${nf(w.goal - w.total)} มล.${viaLine(" · LINE: “น้ำ 300”")}`),
         last ? h("button", { class: "linkbtn", type: "button", onclick: async () => { try { draw(await api("/api/water/delete", "POST", { id: last.id })); toast(`ลบ ${last.ml} มล. แล้ว`); } catch (e) { fail(e); } } }, `↩ ลบ ${last.ml} มล. (${hm(last.created_at)})`) : null));
   };
   draw(w);
@@ -836,7 +874,7 @@ function diaryCard(day, entries) {
   const ep = emoPicker();
   let items = entries;
   const reload = async () => { try { items = (await api("/api/daily?day=" + day)).diary; draw(); } catch (e) { fail(e); } };
-  const draw = () => list.replaceChildren(items.length ? diaryList(items, reload) : h("p", { class: "muted", style: "margin:6px 0 0" }, "ยังไม่ได้จดวันนี้ · LINE: “ไดอารี่ …”"));
+  const draw = () => list.replaceChildren(items.length ? diaryList(items, reload) : h("p", { class: "muted", style: "margin:6px 0 0" }, "ยังไม่ได้จดวันนี้" + viaLine(" · LINE: “ไดอารี่ …”")));
   draw();
   const save = async (ev) => {
     if (!ta.value.trim() && !ep.get()) { err.textContent = "เลือกอารมณ์ หรือพิมพ์อะไรสักหน่อย"; return; }
@@ -864,7 +902,7 @@ async function pageMood() {
     const ds = w.days.filter((d) => d.tags.includes(t) && d.mood);
     return h("div", { class: "row" }, h("span", { style: "width:110px" }, t), h("div", { class: "grow", style: "display:flex;gap:3px;flex-wrap:wrap" }, ...ds.map((d) => h("span", { class: "m" + d.mood, title: thd(d.day), style: "width:22px;height:18px;border-radius:5px;display:inline-block" }))), h("b", {}, `${n} วัน`));
   });
-  $("page").replaceChildren(head("อารมณ์ & พลังงาน", "ถามในสรุปเช้า LINE ทุกวัน · กดวันในตารางเพื่อบันทึก/แก้ย้อนหลัง",
+  $("page").replaceChildren(head("อารมณ์ & พลังงาน", FEAT.line ? "ถามในสรุปเช้า LINE ทุกวัน · กดวันในตารางเพื่อบันทึก/แก้ย้อนหลัง" : "กดวันในตารางเพื่อบันทึก/แก้ย้อนหลัง",
       h("button", { class: "btn sm", "aria-label": "เดือนก่อน", onclick: () => { st.moodMonth--; route(); } }, "‹"), h("b", {}, `${TH_MON_FULL[cur.getUTCMonth()]} ${cur.getUTCFullYear() + 543}`),
       h("button", { class: "btn sm", "aria-label": "เดือนถัดไป", disabled: st.moodMonth >= 0, onclick: () => { st.moodMonth++; route(); } }, "›")),
     h("div", { class: "stat" }, h("div", { class: "card" }, h("span", { class: "muted" }, "บันทึกแล้ว"), h("b", {}, `${logged.length} / ${days.length} วัน`)),
@@ -872,7 +910,7 @@ async function pageMood() {
       h("div", { class: "card" }, h("span", { class: "muted" }, "ดื่มน้ำครบ"), h("b", {}, `${waterOk} วัน`)),
       h("div", { class: "card" }, h("span", { class: "muted" }, "แท็กบ่อยสุด"), h("b", { style: "font-size:18px" }, top[0] ? `${top[0][0]} ×${top[0][1]}` : "—"))),
     h("div", { class: "grid" }, card("อารมณ์รายวัน", "สีเขียว = ดี · แดง = แย่", gridOf("mood")), card("พลังงานรายวัน", "1 หมดแรง – 5 เต็มที่", gridOf("energy"))),
-    h("div", { style: "height:16px" }), card("อะไรเกิดขึ้นบ้าง", "1 ช่อง = 1 วัน สีบอกว่าวันนั้นรู้สึกยังไง", ...(tagRows.length ? tagRows : [h("p", { class: "muted" }, "ยังไม่มีแท็กในเดือนนี้")])), h("div", { style: "height:16px" }), card("📔 ไดอารี่เดือนนี้", `${(w.diary || []).length} ข้อ · กดวันในตารางเพื่อเพิ่ม/ลบ`, ...((w.diary || []).length ? [...diaryBy.keys()].sort().reverse().map((dy) => h("div", { class: "diary-day" }, h("b", {}, `${DOW[dowOf(dy)]} ${thd(dy)}`), ...diaryBy.get(dy).map((x) => h("div", { style: "display:flex;gap:8px;align-items:center;margin-top:6px" }, emoPic(x.emo, 30), h("span", { style: "white-space:pre-wrap" }, x.emo ? `${EMO_L[x.emo]}${x.body ? " · " + x.body : ""}` : x.body))))) : [h("p", { class: "muted" }, "ยังไม่มีไดอารี่เดือนนี้ — จดที่แดชบอร์ด หรือพิมพ์ใน LINE “ไดอารี่ …”")])));
+    h("div", { style: "height:16px" }), card("อะไรเกิดขึ้นบ้าง", "1 ช่อง = 1 วัน สีบอกว่าวันนั้นรู้สึกยังไง", ...(tagRows.length ? tagRows : [h("p", { class: "muted" }, "ยังไม่มีแท็กในเดือนนี้")])), h("div", { style: "height:16px" }), card("📔 ไดอารี่เดือนนี้", `${(w.diary || []).length} ข้อ · กดวันในตารางเพื่อเพิ่ม/ลบ`, ...((w.diary || []).length ? [...diaryBy.keys()].sort().reverse().map((dy) => h("div", { class: "diary-day" }, h("b", {}, `${DOW[dowOf(dy)]} ${thd(dy)}`), ...diaryBy.get(dy).map((x) => h("div", { style: "display:flex;gap:8px;align-items:center;margin-top:6px" }, emoPic(x.emo, 30), h("span", { style: "white-space:pre-wrap" }, x.emo ? `${EMO_L[x.emo]}${x.body ? " · " + x.body : ""}` : x.body))))) : [h("p", { class: "muted" }, "ยังไม่มีไดอารี่เดือนนี้ — จดที่แดชบอร์ด" + viaLine(" หรือพิมพ์ใน LINE “ไดอารี่ …”"))])));
 }
 function dayForm(day, cur, tags, diary = []) {
   const f = $("dlgForm"), sel = { energy: cur?.energy ?? null, mood: cur?.mood ?? null, tags: new Set(cur?.tags || []) }, err = h("div", { class: "err" });
@@ -918,6 +956,7 @@ async function pageKeep() {
   }
   st.keepBoards = meta.boards;
   st.keepImages = !(meta.features && meta.features.images === false); // ไม่มีที่เก็บรูป = โน้ต/ลิงก์อย่างเดียว
+  st.keepAi = !(meta.features && meta.features.ai === false) && FEAT.ai; // ไม่มี AI = ไม่มี “ให้ LILY เลือกบอร์ด” (ค่าเริ่มต้นบอร์ด “รวม”)
   if (board && !meta.boards.some((b) => b.id === board.id)) st.keepBoard = null;
   const items = list.items;
 
@@ -929,7 +968,7 @@ async function pageKeep() {
   const trashBtn = h("button", { class: "btn sm", type: "button", "aria-pressed": String(trash), onclick: () => { st.keepTrash = !trash; st.keepBoard = null; rerenderKeep(); } }, trash ? "← กลับคลัง" : `🗑 ถังขยะ${meta.trash ? " " + meta.trash : ""}`);
 
   const body = [];
-  if (trash) body.push(h("p", { class: "muted" }, "ของในถังขยะจะถูกลบถาวรเมื่อครบ 30 วัน (รวมไฟล์รูป) · ข้อความต้นฉบับในแชท LINE ต้องลบเอง"));
+  if (trash) body.push(h("p", { class: "muted" }, "ของในถังขยะจะถูกลบถาวรเมื่อครบ 30 วัน" + (st.keepImages ? " (รวมไฟล์รูป)" : "") + viaLine(" · ข้อความต้นฉบับในแชท LINE ต้องลบเอง")));
   else if (board) body.push(h("div", { style: "display:flex;align-items:center;gap:10px;margin-bottom:12px" }, h("button", { class: "btn sm", type: "button", onclick: () => { st.keepBoard = null; rerenderKeep(); } }, "← บอร์ดทั้งหมด"), h("h2", { style: "margin:0;font-size:18px" }, (board.is_private ? "🔒 " : "") + board.name)));
   else if (!q) {
     body.push(h("div", { class: "kgrid", style: "margin-bottom:22px" }, ...meta.boards.map(boardCard),
@@ -938,7 +977,7 @@ async function pageKeep() {
   }
   const grid = h("div", { class: "kgrid" }, ...items.map((x) => keepCard(x, trash)));
   body.push(grid);
-  if (!items.length) body.push(h("p", { class: "center" }, trash ? "ถังขยะว่าง" : q ? "ไม่พบรายการที่ตรงกับคำค้น" : "ยังไม่มีอะไรในคลัง ส่งรูป ลิงก์ หรือ “จด …” มาที่ OA LILY หรือกด + ได้เลย"));
+  if (!items.length) body.push(h("p", { class: "center" }, trash ? "ถังขยะว่าง" : q ? "ไม่พบรายการที่ตรงกับคำค้น" : (FEAT.line ? "ยังไม่มีอะไรในคลัง ส่งรูป ลิงก์ หรือ “จด …” มาที่ OA LILY หรือกด + ได้เลย" : "ยังไม่มีอะไรในคลัง กด + เพื่อเก็บโน้ตหรือลิงก์ได้เลย")));
   let cursor = list.next_cursor;
   if (cursor) {
     const more = h("button", { class: "btn", type: "button", style: "display:block;margin:16px auto 0", onclick: async () => {
@@ -1033,7 +1072,8 @@ function keepAdd() {
   let kind = "note";
   const boards = (st.keepBoards || []).filter((b) => st.keepPriv || !b.is_private);
   const def = st.keepBoard ? st.keepBoard.id : (boards.find((b) => b.name === "รวม") || boards[0] || {}).id;
-  const sel = h("select", { class: "i", id: "ka-b" }, h("option", { value: "auto", selected: !st.keepBoard }, "✨ ให้ LILY เลือกบอร์ด"), ...boards.map((b) => h("option", { value: String(b.id), selected: !!st.keepBoard && b.id === def }, (b.is_private ? "🔒 " : "") + b.name)));
+  const ai = st.keepAi !== false;
+  const sel = h("select", { class: "i", id: "ka-b" }, ai ? h("option", { value: "auto", selected: !st.keepBoard }, "✨ ให้ LILY เลือกบอร์ด") : null, ...boards.map((b) => h("option", { value: String(b.id), selected: (ai ? !!st.keepBoard : true) && b.id === def }, (b.is_private ? "🔒 " : "") + b.name)));
   const file = h("input", { class: "i", id: "ka-f", type: "file", accept: "image/jpeg,image/png,image/webp,image/gif" });
   const lf = h("label", { class: "f", for: "ka-f" }, "รูป (ไม่เกิน 10 MB · LILY อ่านรูปแล้วเลือกบอร์ดให้)");
   const text = h("textarea", { class: "i", id: "ka-x", rows: "6", maxlength: "2000" });
@@ -1150,12 +1190,13 @@ async function pageSettings() {
     } }, "บันทึก")));
   const rows = Object.keys(KIND_LABEL).map((k) => h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, KIND_LABEL[k]), h("div", { class: "muted" }, KIND_SUB[k])),
     h("button", { class: "toggle", "aria-pressed": String(kinds.has(k)), "aria-label": KIND_LABEL[k], onclick: () => { kinds.has(k) ? kinds.delete(k) : kinds.add(k); st.kinds = [...kinds]; try { localStorage.setItem("lily_kinds", JSON.stringify(st.kinds)); } catch {} route(); } }, h("span"))));
-  $("page").replaceChildren(head("ตั้งค่า", "แหล่งข้อมูล · บัญชี · สำรองข้อมูล"),
+  $("page").replaceChildren(head("ตั้งค่า", FEAT.dashboard ? "แหล่งข้อมูล · บัญชี · สำรองข้อมูล" : "แจ้งเตือน · บัญชี · สำรองข้อมูล"),
     h("div", { class: "grid dash" }, await pushCard(), waterSet,
-      card("ดึงอะไรจาก Buriram Dashboard", "แสดงในหน้าแผน งาน และแดชบอร์ด · อ่านอย่างเดียว", ...rows, h("p", { class: "muted", style: "font-size:12.5px" }, "ตั้งค่านี้จำไว้ในเครื่องนี้")),
-      card("LINE", "", h("div", { class: "row" }, h("label", { class: "grow", for: "set-mt" }, h("b", {}, "เวลาสรุปเช้าและถามพลังงาน"), h("div", { class: "muted" }, "ส่งทุกวันใน OA “LILY” · พลังงาน + อารมณ์เมื่อวาน · งาน นัด และงานทีมที่ต้องคุย")), timeSel),
+      !FEAT.dashboard ? null : card("ดึงอะไรจาก Buriram Dashboard", "แสดงในหน้าแผน งาน และแดชบอร์ด · อ่านอย่างเดียว", ...rows, h("p", { class: "muted", style: "font-size:12.5px" }, "ตั้งค่านี้จำไว้ในเครื่องนี้")),
+      FEAT.line ? card("LINE", "", h("div", { class: "row" }, h("label", { class: "grow", for: "set-mt" }, h("b", {}, "เวลาสรุปเช้าและถามพลังงาน"), h("div", { class: "muted" }, "ส่งทุกวันใน OA “LILY” · พลังงาน + อารมณ์เมื่อวาน · งาน นัด และงานทีมที่ต้องคุย")), timeSel),
         h("p", { style: "margin:8px 0 0" }, "OA ส่วนตัว “LILY” ยังเตือนงานตามเวลาและรับคำสั่งนัดทีมเหมือนเดิม"),
-        h("p", { class: "muted" }, "OA ทีม “Facty” และผู้รับสรุปทีม ตั้งค่าที่ Dashboard → ตั้งค่า → ผู้รับสรุปทีม (LINE)"), h("a", { href: DASH_URL + "/settings/line-recipients", target: "_blank", rel: "noopener" }, "เปิดหน้าผู้รับสรุปทีม")),
+        h("p", { class: "muted" }, "OA ทีม “Facty” และผู้รับสรุปทีม ตั้งค่าที่ Dashboard → ตั้งค่า → ผู้รับสรุปทีม (LINE)"), h("a", { href: DASH_URL + "/settings/line-recipients", target: "_blank", rel: "noopener" }, "เปิดหน้าผู้รับสรุปทีม"))
+        : card("☀️ สรุปเช้า", "ผ่านแจ้งเตือน", h("div", { class: "row" }, h("label", { class: "grow", for: "set-mt" }, h("b", {}, "เวลาสรุปเช้า"), h("div", { class: "muted" }, "งานและนัดของวันนี้ + ชวนบันทึกพลังงาน")), timeSel)),
       card("ข้อมูลและบัญชี", "",
         h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "ดาวน์โหลดไฟล์สำรอง (JSON)"), h("div", { class: "muted" }, "งาน คลัง (ไม่รวมไฟล์รูป) และข้อมูลอื่นในลิลลี่")), h("button", { class: "btn primary sm", onclick: exportJson }, "ดาวน์โหลด")),
         h("div", { class: "row" }, h("div", { class: "grow" }, h("b", {}, "งานที่เสร็จแล้ว"), h("div", { class: "muted" }, "เก็บไว้ 3 เดือน แล้วลบอัตโนมัติ")), h("span", { class: "pill p-ok" }, "เปิดอยู่")),
@@ -1180,7 +1221,9 @@ function show(which) { $("login").hidden = which !== "login"; $("page").hidden =
 function setStatus(msg) { show("status"); $("status").textContent = msg; }
 async function start() {
   show("app");
-  route(); // ไม่ต้องรอ /api/tasks ก่อน (เดิมเสีย ~0.3 วิ) — หน้าแรกเรียก API เองและจัดการ 401/403 ผ่าน fail()
+  applyFeatures();
+  route();
+  api("/api/features").then((r) => { if (setFeatures(r && r.features)) { applyFeatures(); route(); } }).catch(() => {}); // เซิร์ฟเวอร์รุ่นเก่า = 404 → ใช้ค่าเดิม // ไม่ต้องรอ /api/tasks ก่อน (เดิมเสีย ~0.3 วิ) — หน้าแรกเรียก API เองและจัดการ 401/403 ผ่าน fail()
 }
 function signOut(msg, retry) {
   token = null;
